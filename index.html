@@ -76,6 +76,7 @@ textarea{width:100%;height:100%;resize:none;border:0;outline:0;padding:20px;font
 .article hr{border:0;border-top:1px solid #dfe5dc;margin:28px 0}
 .article pre{white-space:pre-wrap;overflow:auto;background:#f4f6f2;padding:14px;border-radius:8px;font-size:12px}
 .article table{border-collapse:collapse;width:100%;font-size:13px}.article th,.article td{border-bottom:1px solid #e5e9e2;text-align:left;padding:9px}.article th{color:#315c42;background:#f6f8f4}
+.article figure{margin:1em 0}
 .article img{max-width:100%;height:auto;border-radius:9px}
 .grid-cards{display:grid;grid-template-columns:repeat(var(--item-count,2),minmax(0,1fr));grid-auto-flow:row;gap:12px;margin:22px 0}
 .grid-cards.vertical{grid-auto-flow:row;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(var(--item-count,2),auto)}
@@ -231,7 +232,7 @@ dialog::backdrop{background:#1c2b2040}.help-title{font-size:16px;font-weight:700
           <textarea id="source" spellcheck="false" aria-label="마크다운 편집기"></textarea>
           <div class="menu" id="slashMenu" role="menu"></div>
         </div>
-        <div class="status" id="status">/ 로 블록을 추가하거나 CSV 파일을 드래그하세요.</div>
+        <div class="status">파일 추가 <input id="editorFiles" type="file" multiple accept=".csv,image/png,image/jpeg,image/webp,image/gif,image/avif" aria-label="CSV 또는 이미지 파일 추가"> <span id="status" role="status">CSV와 이미지를 편집기에 끌어 놓거나 줄 시작에 /를 입력하세요.</span></div>
       </section>
       <section class="view-panel" id="canvasView" role="tabpanel">
         <div class="page-scroll" id="pageScroll">
@@ -469,39 +470,51 @@ const FONT_SETS = Object.freeze({
   jumbo: [72, 50, 36, 28, 24]
 });
 
-const INITIAL_MARKDOWN = `# 미디어 스트리밍 서비스 분석
+const INITIAL_MARKDOWN = `# 마크다운 빌더 사용법
 
-변화하는 시청 습관과 플랫폼 경쟁 속에서 사람들이 콘텐츠를 어떻게 발견하고 소비하는지 살펴봅니다.
+마크다운으로 보고서를 쓰고, 캔버스에서 요소를 클릭해 모양을 편집할 수 있습니다. 이 설명서를 복사하거나 내용을 바꿔 첫 보고서를 만들어 보세요.
 
-# 시장 현황
+## 1. 글과 블록 편집하기
 
-구독형 서비스는 콘텐츠와 개인화 추천 경험을 중심으로 변화하고 있습니다.
+**마크다운** 탭에서 제목과 내용을 수정하세요. 줄 시작에 /를 입력하면 그리드, 카운터, CSV 표, 차트를 삽입할 수 있습니다. **편집 화면** 탭에서 아래 카드나 차트를 클릭하면 속성 패널이 열립니다.
 
 :::grid count=2 direction=horizontal
 :::item
-시장 데이터
+**그리드**는 내용을 카드로 나눠 배치합니다.
 :::item
-사용자 분석
+**CSS** 탭에서 문서 테마와 공통 스타일을 바꿀 수 있습니다.
 :::
 
-# 월별 시청 시간
+:::counter 3개 | HTML 보고서 · 슬라이드 · PDF
+:::
 
-:::chart type=bar x="월" y="시청 시간(분)" title="월별 평균 시청 시간" duration=900 easing=ease-out trigger=viewport
-월,시청 시간(분)
+## 2. CSV와 이미지 추가하기
+
+마크다운 탭에서 넣을 위치에 커서를 두고 파일을 편집기 위로 끌어 놓으세요. **파일 추가**에서 여러 파일을 한 번에 선택할 수도 있습니다.
+
+숫자 열이 있는 CSV는 차트로, 텍스트 위주의 CSV는 표로 추가됩니다. 아래 차트는 월과 방문 수를 담은 CSV 예시입니다.
+
+:::chart type=bar x="월" y="방문 수" title="월별 방문 수" duration=900 easing=ease-out trigger=viewport
+월,방문 수
 1월,320
 2월,410
-3월,380
-4월,520
+3월,520
 :::
-
-# 요약 데이터
 
 :::csv-table
-서비스,구독자,성장률
-Stream A,120000,12%
-Stream B,94000,8%
-Stream C,73000,15%
+단계,할 일
+초안,본문과 제목 작성
+검토,차트와 이미지 확인
+공유,HTML 내보내기
 :::
+
+PNG, JPG, WebP, GIF, AVIF 파일을 넣을 수 있습니다. 아래 예시처럼 이미지는 문서에 포함되며 HTML 내보내기에도 들어갑니다.
+
+![보고서에 넣을 수 있는 막대그래프 예시](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAbgAAAC+CAIAAADIho1NAAAES0lEQVR42u3WsQ3CMBRF0azECkxAi8QUiJYRoKVDDMACzOLU6VIxALSpUCD+InbO1RvASqSj3/TP3szMPqzxCczMQGlmBkozM1CamYHSzAyUZmagNDMDpZkZKM3MDJRmZqA0MwOlmRkozcxAaWYGSjMzUJqZgdLMzEBpZgZKMzNQmpmB0swMlGZmoDQzA+XovSQpIFBKEiglCZSglARKUEoCJSglgRKUkkAJSkmgBKUkUIJSkkApSaCUJFCCUhIoQSkJlKCUBEpQSgIlKCWBEpSSBEpJAqUkgRKUkkAJSkmgBKUkUIJSEijrhjJ1rdlXW+3WofOFxw+ULkrNtGgofWEXJSgFSlCCEpQCJShBCUqBEpSgBKUESlCCUgKlQCmBUqCUQClQglKgFChBKVCCEpSgFChBCUpQCpSgBCUoJVCCEpRStVBujtvQgRKUEihBCUoJlKAEpQRKUIJSAiUoQQlKgRKUoASlQAlKUIJSoAQlKEEpUIISlKCUQAlKUNbf/nIIHShBCUpQghKUoAQlKEEJSlCCEpSgBCUoQQlKgRKUoAQlKEEJSlCC8l9Qpq6tftFQLuEbDhcNZa53RkM5h38BSheli9JF6aJ0UYISlKAEJShBCUpQghKUoAQlKEEJSlCCEpSgBCUoQQlKUIISlAIlKEEJSoESlKAEJShBCUpQghKUoAQlKEEJSlCO6Hw/hQ6UoASlQAlKUIISlKAEJShBCUpQghKUoAQlKEEJSlCCEpSgBCUoQQlKUIISlKAEJShBCUpQghKUoAQlKAVKUIISlAIlKEEJSlCCEpSgBCUoQQlKUIISlKAEJShBCUpQghKUoAQlKEEJSlCCEpSgBCUoQSlQghKUoBQoQQlKUIZDmbr2590e19BNedtw0VDmemc0lLneGQ1lrndGQ5nrnVMGygIuymgoXZQuShelixKUoAQlKEEJSlCCEpSgBCUoQQlKUIISlKAEJShBCUpQghKUoAQlKEEJSlCCEpSgBCUoQQlKUIISlKAEJShBCUpQghKUoAQlKEEJSlCCEpSgBCUoQQlKUIISlKAEJShBCUpQghKUoAQlKEEJSlCCEpSgBCUoQQlKUIISlKAEJShBCUpQghKUoAQlKEEJSlCCEpSgBCUoQQlKUIISlKAEJShBCUpQghKUoAQlKEEJSlCCEpSgBCUoQQlKUIISlKAEJShBCUpQLgDK1LVmVuhAWcBFKclFCUpJoASlJIFSkkApSaAEpSRQglISKEEpCZSglARKUEoCJSglgRKUkgRKSQIlKCWBEpSSQAlKSaAEpSRQglISKEEpCZSglCRQShIoJQmUoJQESlBKAiUoJYESlJJACUpJoCwUSjOzcgdKMzNQmpmB0swMlGZmoDQzA6WZGSjNzEBpZgZKMzMDpZkZKM3MQGlmBkozM1CamYHSzAyUZmagNDMzUJqZgdLMDJRmZqA0MwOlmRkozcyq2BtslHB7r6PYEgAAAABJRU5ErkJggg==)
+
+## 3. 저장하고 공유하기
+
+**저장** 버튼으로 편집 가능한 프로젝트 파일을 보관하세요. 완성한 문서는 **HTML 내보내기**로 저장하거나 슬라이드와 PDF로 내보낼 수 있습니다.
 `;
 
 const TextCodec = {
@@ -1191,6 +1204,9 @@ class MarkdownParser {
         i++;
         plain(`<pre>${TextCodec.escapeHtml(code.join('\n'))}</pre>`, start, i);
         continue;
+      }
+      if (/^!\[[^\]]*\]\(data:image\/(?:png|jpeg|webp|gif|avif);base64,[a-z0-9+/=]+\)$/i.test(line.trim())) {
+        flush(); plain(`<figure>${this.inline(line.trim())}</figure>`, i, i + 1); i++; continue;
       }
       if (/^>\s?/.test(line)) {
         flush(); plain(`<blockquote>${this.inline(line.replace(/^>\s?/, ''))}</blockquote>`, i, i + 1); i++; continue;
@@ -2903,7 +2919,7 @@ class OutlineController {
         : card ? '카운터'
         : chart ? '차트'
         : element.matches('table') ? '표'
-        : ({ P: '본문', UL: '목록', PRE: '코드', BLOCKQUOTE: '인용', HR: '구분선' }[element.tagName] || '제목');
+        : ({ P: '본문', FIGURE: '이미지', UL: '목록', PRE: '코드', BLOCKQUOTE: '인용', HR: '구분선' }[element.tagName] || '제목');
       const label = grid ? `${element.dataset.count}칸`
         : card ? `${element.querySelector('.stat-value').textContent} · ${element.querySelector('.stat-label').textContent}`
         : chart ? (element.querySelector('.chart-title')?.textContent || CHART_TYPES[element.dataset.type].name)
@@ -3143,59 +3159,92 @@ class EditorController {
       if (!this.menu.contains(event.target)) this.menu.classList.remove('open');
     });
 
-    this.source.addEventListener('paste', async event => {
-      const image = [...event.clipboardData.items].find(item => item.type.startsWith('image/'));
+    this.source.addEventListener('paste', event => {
+      const image = [...event.clipboardData.items].find(item => item.type.startsWith('image/'))?.getAsFile();
       if (!image) return;
       event.preventDefault();
-      const file = image.getAsFile();
-      if (!file) return;
-      const dataUrl = await new Promise(resolve => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.readAsDataURL(file);
-      });
-      const start = this.source.selectionStart, end = this.source.selectionEnd;
-      const prefix = start && this.source.value[start - 1] !== '\n' ? '\n' : '';
-      this.source.setRangeText(`${prefix}![첨부 이미지](${dataUrl})\n`, start, end, 'end');
-      this.onRender();
+      this._insertFiles([image]);
     });
 
     this.editorWrap.addEventListener('dragover', event => {
-      if (event.dataTransfer.types.includes('Files')) {
-        event.preventDefault();
-        this.editorWrap.classList.add('dragover');
-      }
+      if (!event.dataTransfer.types.includes('Files')) return;
+      event.preventDefault();
+      this.editorWrap.classList.add('dragover');
     });
     this.editorWrap.addEventListener('dragleave', () => this.editorWrap.classList.remove('dragover'));
-    this.editorWrap.addEventListener('drop', async event => {
-      const file = [...event.dataTransfer.files].find(f => f.name.toLowerCase().endsWith('.csv') || f.type === 'text/csv');
-      if (!file) return;
+    this.editorWrap.addEventListener('drop', event => {
+      const files = [...event.dataTransfer.files];
+      if (!files.length) return;
       event.preventDefault();
       this.editorWrap.classList.remove('dragover');
-      const rows = TextCodec.parseCsv((await file.text()).replace(/^\uFEFF/, ''));
-      if (rows.length < 2) {
-        this.statusEl.textContent = 'CSV에 머리글과 데이터가 있는지 확인해 주세요.';
-        return;
-      }
-      const headers = rows[0];
-      const yi = headers.findIndex((_, i) => rows.slice(1).some(r => r[i] !== '' && Number.isFinite(Number(String(r[i]).replace(/,/g, '')))));
-      if (yi < 0) {
-        this.statusEl.textContent = '숫자로 된 데이터 열을 찾지 못했어요.';
-        return;
-      }
-      const xi = headers.findIndex((_, i) => i !== yi);
-      const quote = v => `"${String(v).replace(/"/g, '""')}"`;
-      const block = `:::chart type=bar x=${quote(headers[xi < 0 ? 0 : xi])} y=${quote(headers[yi])} duration=900 easing=ease-out trigger=viewport\n${rows.map(r => r.map(quote).join(',')).join('\n')}\n:::\n`;
-      const start = this.source.selectionStart, end = this.source.selectionEnd;
-      const prefix = start && this.source.value[start - 1] !== '\n' ? '\n\n' : '';
-      this.source.setRangeText(prefix + block, start, end, 'end');
-      this.statusEl.textContent = 'CSV를 차트로 넣었어요. 캔버스에서 차트를 선택해 속성 편집에서 설정하세요.';
-      this.source.focus();
-      this.onRender();
+      this._insertFiles(files);
+    });
+
+    const fileInput = document.getElementById('editorFiles');
+    fileInput.addEventListener('change', () => {
+      const files = [...fileInput.files];
+      fileInput.value = '';
+      if (files.length) this._insertFiles(files);
     });
   }
-}
 
+  async _insertFiles(files) {
+    const source = this.source.value;
+    const start = this.source.selectionStart;
+    const end = this.source.selectionEnd;
+    const blocks = [];
+    const errors = [];
+    for (const file of files) {
+      try {
+        blocks.push(await this._fileBlock(file));
+      } catch (error) {
+        errors.push(`${file.name}: ${error.message}`);
+      }
+    }
+    if (blocks.length && this.source.value !== source) {
+      this.statusEl.textContent = '파일을 읽는 중 문서가 바뀌었습니다. 파일을 다시 추가해 주세요.';
+      return;
+    }
+    if (blocks.length) {
+      const prefix = start && !source.slice(0, start).endsWith('\n\n')
+        ? (source[start - 1] === '\n' ? '\n' : '\n\n') : '';
+      const suffix = source.slice(end).startsWith('\n') ? '\n' : '\n\n';
+      this.source.setRangeText(prefix + blocks.join('\n\n') + suffix, start, end, 'end');
+      this.source.focus();
+      this.onRender();
+    }
+    this.statusEl.textContent = [blocks.length ? `파일 ${blocks.length}개를 추가했습니다.` : '', ...errors].filter(Boolean).join(' ');
+  }
+
+  async _fileBlock(file) {
+    if (/\.csv$/i.test(file.name) || file.type === 'text/csv') {
+      const rows = TextCodec.parseCsv((await file.text()).replace(/^\uFEFF/, ''));
+      if (rows.length < 2) throw new Error('CSV에 머리글과 데이터가 필요합니다.');
+      const headers = rows[0];
+      if (rows.some(row => row.length !== headers.length)) throw new Error('CSV의 각 행은 열 개수가 같아야 합니다.');
+      const numeric = headers.findIndex((_, i) => rows.slice(1).some(row => row[i] && Number.isFinite(Number(row[i].replace(/,/g, '')))));
+      const orderedRows = numeric === 0 && headers.length > 1
+        ? rows.map(([first, second, ...rest]) => [second, first, ...rest]) : rows;
+      const chart = numeric >= 0 && headers.length > 1 && new Set(headers).size === headers.length;
+      const csv = (chart ? orderedRows : rows)
+        .map(row => row.map(value => '"' + value.replace(/"/g, '""') + '"').join(',')).join('\n');
+      if (csv.split('\n').some(line => line.trim() === ':::')) throw new Error('CSV 셀에 블록 종료 표시만 있는 줄을 넣을 수 없습니다.');
+      const header = chart ? ':::chart type=bar duration=900 easing=ease-out trigger=viewport' : ':::csv-table';
+      return `${header}\n${csv}\n:::`;
+    }
+    if (!/^image\/(png|jpeg|webp|gif|avif)$/i.test(file.type)) {
+      throw new Error('CSV, PNG, JPG, WebP, GIF 또는 AVIF 파일을 선택해 주세요.');
+    }
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reader.onabort = () => reject(new Error('이미지를 읽지 못했습니다.'));
+      reader.readAsDataURL(file);
+    });
+    const alt = file.name.replace(/\.[^.]+$/, '').replace(/[\[\]\r\n*`]/g, ' ').trim();
+    return `![${alt || '첨부 이미지'}](${dataUrl})`;
+  }
+}
 /* ============================================================================
  * 6. 워크스페이스 오케스트레이터 (Application Coordinator)
  * ========================================================================== */

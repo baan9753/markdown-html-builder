@@ -1,0 +1,3566 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Markdown Page Builder</title>
+<style>
+:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#202820;background:#eef1eb}
+*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column}
+button,select,input{font:inherit}button{cursor:pointer;border:1px solid #d9dfd6;background:white;border-radius:8px;padding:8px 12px;color:#304036}
+.topbar{height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#fff;border-bottom:1px solid #e1e6df}
+.brand{font-size:15px;font-weight:700;letter-spacing:-.03em}.brand span{color:#638068}.actions{display:flex;gap:8px;align-items:center}
+.app-layout{min-height:0;flex:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;padding:14px}
+.main-workspace,.sidebar{min-width:0;min-height:0;background:#fff;border:1px solid #e1e6df;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.view-tabs{height:48px;display:flex;align-items:end;gap:4px;padding:0 14px;border-bottom:1px solid #e7ebe4;background:#fff}
+.view-tabs button{height:36px;border:0;border-radius:7px 7px 0 0;background:transparent;color:#657268;font-size:12px}
+.view-tabs button[aria-selected=true]{background:#edf3e9;color:#315c42;font-weight:700}
+.view-body{flex:1;min-height:0;display:flex}
+.view-panel{min-height:0;flex:1;display:flex;flex-direction:column}
+.view-panel[hidden]{display:none}
+.sidebar-section{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+.sidebar-section+.sidebar-section{border-top:0;flex:1 1 auto}
+.sidebar-section+.sidebar-section .sidebar-heading{margin-bottom:0;background:transparent;border-bottom:0}
+
+@media(min-width:901px){
+  .app-layout{grid-template-columns:minmax(0,1fr) minmax(230px,19vw) minmax(290px,24vw)}
+  .app-layout.has-inspector-hidden{grid-template-columns:minmax(0,1fr) clamp(305px,25vw,360px)}
+}
+
+@media(max-width:900px){
+  .app-layout{grid-template-columns:1fr;grid-template-rows:minmax(420px,55vh) auto auto}
+  .sidebar{max-height:320px}
+}
+.element-list{overflow:auto;padding:0 8px 12px}
+.element-row{display:flex;width:100%;align-items:center;gap:8px;text-align:left;border:0;background:transparent;padding:8px;border-radius:7px;font-size:12px;color:#57645a}
+.element-row:hover,.element-row[aria-current=true]{background:#edf3e9;color:#315c42}
+.element-type{min-width:48px;color:#839087;font-size:10px}
+.inspector-body{padding:0 13px 14px;overflow:auto}
+.inspector-body .grid-inspector{display:flex;flex-direction:column;align-items:stretch;border:0;padding:0;background:transparent}
+.inspector-body .grid-inspector>div{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+.inspector-body .grid-inspector label{justify-content:space-between}
+.inspector-body .grid-inspector input,.inspector-body .grid-inspector select{max-width:150px;min-width:100px}
+.inspector-body .grid-inspector textarea{width:100%;height:150px;min-height:100px;resize:vertical;border:1px solid #d9dfd6;border-radius:6px;padding:8px;font:12px/1.5 "SFMono-Regular",Consolas,monospace}
+.inspector-body #tableControls label{align-items:stretch;flex-direction:column}
+.inspector-body #animationControls{border-top:1px solid #e7ebe4;margin-top:12px;padding-top:12px}
+.inspector-body .style-controls{border-top:1px solid #e7ebe4;margin-top:13px;padding-top:12px}
+.inspector-body .style-controls,.inspector-body .css-controls{flex-direction:column;align-items:stretch}
+.inspector-body .style-controls label{justify-content:space-between}
+.inspector-body .css-controls{border-top:1px solid #e7ebe4;margin-top:16px;padding-top:12px}
+.inspector-body .css-controls textarea{width:100%;height:120px;min-height:90px;resize:vertical;border:1px solid #d9dfd6;border-radius:6px;padding:8px;font:11px/1.5 "SFMono-Regular",Consolas,monospace}
+.inspector-body .css-controls label{align-items:stretch;flex-direction:column}
+.inspector-body #inspectorPrompt{font-size:12px;color:#778279;line-height:1.6}
+.inspector-body .grid-inspector strong{font-size:11px;color:#315c42}
+.panel{min-height:0;background:#fff;border:1px solid #e1e6df;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.panel-head{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;border-bottom:1px solid #edf0eb;font-size:12px;font-weight:650;color:#526157}
+.editor-wrap{flex:1;min-height:0;position:relative}.editor-wrap.dragover{outline:3px dashed #638068;outline-offset:-6px;background:#f7faf5}
+textarea{width:100%;height:100%;resize:none;border:0;outline:0;padding:20px;font:13px/1.75 "SFMono-Regular",Consolas,monospace;color:#263a2e;tab-size:2}
+.status{height:32px;padding:7px 14px;border-top:1px solid #edf0eb;color:#748076;font-size:11px}
+.page-scroll{flex:1;min-height:0;overflow:auto;background:#eef1eb;padding:18px}
+.preview-stage{width:100%;max-width:none;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,870px) minmax(0,1fr);gap:18px;align-items:start}
+.page{grid-column:2;grid-row:1;max-width:870px;width:100%;min-height:100%;margin:0;background:#fff;border:1px solid #e0e5dd;border-radius:8px;overflow:visible;box-shadow:0 5px 18px #2636260b}
+.toc-card{position:sticky;top:18px;grid-column:3;grid-row:1;justify-self:start;width:190px;max-height:calc(100vh - 36px);overflow:auto;padding:15px 12px;background:#fff;border:1px solid #e0e5dd;border-radius:10px;box-shadow:0 5px 18px #2636260b}
+.toc-title{font-size:var(--font-body,14px);font-weight:700;color:#34473a;padding:2px 9px 9px}
+.nav{display:flex;flex-direction:column;gap:3px}
+.nav a{white-space:normal;text-decoration:none;color:#69766c;font-size:var(--font-body,14px);overflow-wrap:anywhere;line-height:1.45;padding:8px 10px;border-radius:7px}.nav a.active{background:#edf3e9;color:#315c42;font-weight:650}
+.article{grid-column:2;grid-row:1;max-width:780px;width:100%;margin:auto;padding:44px clamp(22px,6vw,64px) 72px;color:#263229;line-height:1.75}
+.article h1{font:500 clamp(32px,4vw,44px)/1.15 "Iowan Old Style",Georgia,serif;letter-spacing:-.04em;margin:0 0 26px;scroll-margin-top:90px;color:#253c2c}
+.article > .section-end{margin-bottom:0}
+.article > .section-gap{height:var(--section-gap,48px);position:relative}
+.article > .section-gap::after{content:"";position:absolute;inset:50% 0 auto;border-top:1px var(--section-rule,none) var(--sub-color,#7e9b7c);transform:translateY(-50%)}
+.article > .section-gap + h1{margin-top:0}
+.article h2{font:500 28px/1.25 "Iowan Old Style",Georgia,serif;letter-spacing:-.025em;margin:42px 0 12px;scroll-margin-top:80px}
+.article h3{font-size:18px;margin:28px 0 10px}.article p{font-size:14px;color:#536057;margin:12px 0}
+.article ul,.article ol{font-size:14px;color:#536057;padding-left:24px}.article a{color:#315c42}
+.article blockquote{margin:20px 0;border-left:3px solid #9ab092;padding:9px 16px;background:#f6f8f4;color:#536057}
+.article hr{border:0;border-top:1px solid #dfe5dc;margin:28px 0}
+.article pre{white-space:pre-wrap;overflow:auto;background:#f4f6f2;padding:14px;border-radius:8px;font-size:12px}
+.article table{border-collapse:collapse;width:100%;font-size:13px}.article th,.article td{border-bottom:1px solid #e5e9e2;text-align:left;padding:9px}.article th{color:#315c42;background:#f6f8f4}
+.article img{max-width:100%;height:auto;border-radius:9px}
+.grid-cards{display:grid;grid-template-columns:repeat(var(--item-count,2),minmax(0,1fr));grid-auto-flow:row;gap:12px;margin:22px 0}
+.grid-cards.vertical{grid-auto-flow:row;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(var(--item-count,2),auto)}
+.grid-item{min-width:0;border:1px solid #e0e6dc;border-radius:10px;padding:16px}
+.grid-placeholder{min-height:66px;color:#9aa39a;font-size:12px}
+.grid-cards.selected{outline:2px solid #6c9673;outline-offset:4px;border-radius:12px}
+.selected-element{outline:2px solid #6c9673!important;outline-offset:4px!important;border-radius:8px}
+.page-scroll .grid-cards,.page-scroll .stat-card{cursor:pointer}
+.grid-inspector{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:9px 14px;border-bottom:1px solid #e7ebe4;background:#f8faf7;font-size:12px;color:#526157}
+.grid-inspector label{display:flex;align-items:center;gap:6px}
+.grid-inspector select{padding:5px;border:1px solid #d9dfd6;border-radius:6px;background:#fff}
+.grid-inspector input{padding:6px 8px;border:1px solid #d9dfd6;border-radius:6px;background:#fff;min-width:120px}
+.grid-inspector>div{align-items:center;gap:14px;flex-wrap:wrap}
+.stat-card.selected{outline:2px solid #6c9673;outline-offset:3px}
+[hidden]{display:none!important}
+.stat-card{border:1px solid #e0e6dc;border-radius:10px;padding:17px;background:#fff;min-width:0}
+.stat-value{font:500 29px/1.2 Georgia,serif;color:#315c42}.stat-label{color:#6a776c;font-size:11px;line-height:1.4}
+.chart-card{border:1px solid #e0e6dc;border-radius:11px;padding:16px;margin:22px 0;break-inside:avoid}
+.view-panel .chart-tools{display:none}
+.chart-title{font-size:14px;font-weight:650;margin:0 0 10px}.chart-tools{display:flex;align-items:center;gap:13px;flex-wrap:wrap;color:#667268;font-size:11px;margin-bottom:10px}
+.chart-tools label{display:flex;align-items:center;gap:5px}.chart-tools input[type=range]{width:84px;accent-color:#315c42}
+.chart-tools input[type=number]{width:70px;padding:4px;border:1px solid #d9dfd6;border-radius:5px}
+.chart-tools select{padding:5px;border:1px solid #d9dfd6;border-radius:5px;background:#fff;color:#34473a}
+.chart-tools button{padding:5px 9px;font-size:11px;background:#edf3e9;border:0;color:#315c42}
+[data-effect][data-enabled="on"]:not([data-started]){visibility:hidden}
+.chart-svg{width:100%;height:auto;display:block}.chart-svg text{font:var(--chart-font,12px)/1.3 Inter,sans-serif;fill:#657167}
+.chart-gridline{stroke:#e6ebe4;stroke-width:1}.chart-bar{fill:#7e9b7c;transform-box:fill-box;transform-origin:left center;transform:scaleX(0);transition:transform var(--duration,.9s) var(--ease,ease-out)}
+.chart-svg.playing .chart-bar{transform:scaleX(1)}.chart-value{fill:#364b3b;font-size:var(--chart-font,12px)}
+.page-scroll .toc-card,.workbench .toc-toggle{display:none}
+.toc-toggle{font-size:var(--font-body,14px);display:none;align-items:center;gap:7px;position:fixed;right:20px;bottom:20px;z-index:16;border:0;border-radius:999px;background:#315c42;color:#fff;padding:12px 16px;box-shadow:0 5px 20px #1c2c1e35}
+.menu{position:absolute;z-index:10;display:none;width:210px;padding:6px;background:#fff;border:1px solid #dfe5dc;border-radius:10px;box-shadow:0 12px 35px #1c2c1e20}
+.menu.open{display:block}.menu button{display:block;width:100%;text-align:left;border:0;padding:9px;font-size:12px}.menu button:hover{background:#f0f4ed}
+dialog{max-width:min(560px,calc(100vw - 32px));border:1px solid #dfe5dc;border-radius:12px;padding:22px;color:#344238;box-shadow:0 16px 50px #17251a30}
+dialog::backdrop{background:#1c2b2040}.help-title{font-size:16px;font-weight:700;margin:0 0 12px}.help-content{font:12px/1.7 "SFMono-Regular",Consolas,monospace;background:#f5f7f3;border-radius:8px;padding:12px;white-space:pre-wrap;margin:8px 0 15px}.help-row{font-size:13px;color:#536057;margin:0 0 8px}
+@media(min-width:1281px){
+  .toc-card{--toc-offset:clamp(48px,8vh,88px);top:var(--toc-offset);margin-top:var(--toc-offset);max-height:calc(100vh - var(--toc-offset) - 20px)}
+}
+.toc-card .nav a{transition:background-color .15s ease,color .15s ease}
+@media(hover:hover){
+  .toc-card .nav a:hover{color:var(--main-color,#315c42);background-color:color-mix(in srgb,var(--main-color,#315c42) 12%,transparent)}
+}
+.toc-card .nav a:focus-visible{outline:2px solid var(--main-color,#315c42);outline-offset:-2px}
+@media(prefers-reduced-motion:reduce){.toc-card .nav a{transition:none}}
+@media(max-width:1280px){.preview-stage{grid-template-columns:minmax(0,1fr)}.page{grid-column:1;grid-row:1;width:min(100%,870px);justify-self:center}.toc-card{display:none}.toc-toggle{display:flex}.toc-card.open{display:block;position:fixed;left:auto;right:20px;bottom:78px;top:auto;grid-column:auto;grid-row:auto;width:min(290px,calc(100vw - 40px));max-height:55vh;z-index:15}.toc-card.open .nav{max-height:calc(55vh - 50px);overflow:auto}}
+@media(max-width:900px){body{height:auto;min-height:100vh}.app-layout{grid-template-columns:1fr;grid-template-rows:minmax(540px,70vh) auto auto;padding:9px;gap:9px}.sidebar{max-height:420px}.topbar{padding:0 12px}.article{padding:32px clamp(22px,6vw,64px) 72px}.actions button{padding:7px 9px;font-size:11px}}
+@media(max-width:500px){.grid-cards{grid-template-columns:1fr}.nav a{padding:8px}.topbar{height:auto;min-height:58px;gap:8px}.brand{font-size:13px}}
+@media(max-width:500px){.grid-cards.vertical{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}}
+/* Editor chrome */
+.topbar { background:#193c31; color:#fff; border:0; }
+.brand { font-size:17px; letter-spacing:.04em; }
+.brand span { color:#d1e4d7; font-size:13px; letter-spacing:0; }
+.actions button { border-color:#527166; background:transparent; color:#f3f8f4; }
+.topbar{height:auto;min-height:62px;gap:10px;padding-top:8px;padding-bottom:8px}
+.actions{justify-content:flex-end;flex-wrap:wrap}
+.topbar .actions button { transition:background-color 150ms ease,border-color 150ms ease; }
+@media (hover:hover) { .topbar .actions button:hover { background:#365a4d; border-color:#92b2a1; } }
+.topbar .actions button:focus-visible { outline:2px solid #e1efce; outline-offset:3px; }
+@media (prefers-reduced-motion:reduce) { .topbar .actions button { transition:none; } }
+.app-layout { background:#edf1ee; }
+.main-workspace,.sidebar { border-color:#d7e0d9; box-shadow:0 3px 14px #203f3109; }
+.view-tabs { min-height:52px; align-items:center; gap:3px; background:#fbfcfa; }
+.view-tabs button { height:32px; padding:0 14px; border-radius:7px; }
+.view-tabs button:hover { background:#eef3ef; }
+.view-tabs button[aria-selected=true] { background:#284e40; color:white; }
+.page-scroll { background:#e9eee9; }
+.sidebar-heading { padding:14px 16px; color:#234737; font-size:13px; letter-spacing:-.02em; }
+.sidebar-section+.sidebar-section .sidebar-heading { margin-bottom:12px; background:#f6f8f5; border-bottom:1px solid #e4eae3; }
+.element-list { padding:0 10px 12px; }
+.tree-line { display:flex; align-items:center; min-height:36px; border-bottom:1px solid #edf0ec; padding:1px 4px; }
+.tree-line:hover { background:#f4f7f3; }
+.tree-line:has(.element-row[aria-current=true]) { background:#e4efe4; border-radius:7px; }
+.tree-line .element-row { display:grid; grid-template-columns:54px minmax(0,1fr); align-items:center; position:relative; flex:1; min-width:0; gap:8px; background:transparent; padding:7px 4px; }
+.tree-kind { justify-self:start; border-radius:4px; padding:2px 5px; background:#e9efed; color:#335f54; font-size:10px; font-weight:650; }
+.tree-kind[data-kind="제목"] { color:#535e82; background:#eceef7; }
+.tree-kind[data-kind="차트"],.tree-kind[data-kind="수치"] { color:#815826; background:#f8efdf; }
+.tree-kind[data-kind="그리드"] { color:#695387; background:#f0ebf6; }
+.tree-dot { position:absolute; left:-10px; color:#819187; }
+.tree-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tree-toggle { flex:none; width:22px; padding:4px 0; color:#5a7162; border:0; background:transparent; }
+.tree-line:not(:has(.tree-toggle)) { padding-left:26px; }
+.tree-children .tree-kind { margin-left:6px; }
+.tree-children .tree-line { min-height:30px; }
+.inspector-body .grid-inspector label { display:grid; grid-template-columns:clamp(68px,26%,94px) minmax(0,1fr) 46px; align-items:center; gap:8px; color:#47594d; }
+.inspector-body .grid-inspector label > :is(input,select) { width:100%; min-width:0; max-width:none; height:32px; grid-column:2; grid-row:1; }
+.inspector-body .grid-inspector label > :is(span,input + select) { grid-column:3; grid-row:1; }
+.inspector-body #tableControls label,.inspector-body #chartControls .chart-data-label { display:flex;flex-direction:column;align-items:stretch; }
+.inspector-body .grid-inspector :is(input,select,textarea) { background:#fbfcfa; border-color:#d5dfd6; border-radius:7px; }
+.app-layout :is(button,input,textarea,select):focus-visible { outline:2px solid #568a70; outline-offset:-2px; }
+#chartColors,#sliceColors,.chart-sub-group{display:grid;gap:8px}
+.chart-sub-group{border-top:1px solid #e7ebe4;padding-top:10px;margin-top:4px}
+.chart-sub-title{font-size:11px;font-weight:700;color:#47594d;margin-bottom:2px}
+#chartHint{font-size:11px;color:#748076;line-height:1.4}
+#themeSidebar{overflow-y:auto}
+.theme-section{flex:none}
+.theme-section+.theme-section{border-top:1px solid #d7e0d9}
+.theme-section h2{margin:0;padding:16px;font-size:13px;line-height:20px;font-weight:700;color:#234737}
+.theme-fields{display:grid;gap:16px;padding:4px 16px 22px}
+#fontFields{display:grid;gap:10px}
+#fontFields[hidden],#bodyFontCustomLabel[hidden],#headingFontCustomLabel[hidden]{display:none}
+.theme-fields label{display:grid;grid-template-columns:85px 1fr;align-items:center;font-size:13px}
+.theme-fields :is(input,select){width:100%;height:34px;border:1px solid #d5dfd6;border-radius:6px;background:white;padding:4px}
+#documentSidebar .page-scroll{padding:12px}
+#documentSidebar .preview-stage{display:block}
+#documentSidebar .article{padding:32px clamp(16px,3vw,40px)}
+@media(min-width:901px){.app-layout.source-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:900px){#documentSidebar{height:55vh;max-height:none}}
+.tree-heading{display:flex;align-items:center;justify-content:space-between}
+.tree-heading button{padding:2px 7px;font-size:11px}
+.tree-remove{flex:none;width:26px;height:26px;padding:0;border:0;background:transparent;color:#748076;font-size:17px}
+.tree-remove:hover,.tree-remove:focus-visible{color:#9c3430;background:#fbeceb}
+.outline-section+.outline-section{margin-top:10px;border-top:1px solid #d4dfd7;padding-top:8px}
+.outline-heading,.outline-intro{background:#eff4ef;font-weight:650}
+.outline-contents{padding-left:10px}
+.section-toggle.tree-toggle{flex:none;padding:0;text-align:center}
+.section-toggle{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:transparent;border:0;font-weight:650}
+.outline-intro{padding:8px;font-size:12px}
+.tree-line:has(.move-grip){padding-left:2px}
+.move-grip{border:0;background:transparent;color:#748378;cursor:grab;padding:4px;font-size:16px}
+[data-drop="before"]{outline:0;border-top:2px solid #528265}
+[data-drop="after"]{outline:0;border-bottom:2px solid #528265}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">PAGE <span> / 마크다운 빌더</span></div>
+  <div class="actions">
+    <button id="helpButton" type="button">블록 안내</button>
+    <button id="openProject" type="button">프로젝트 열기</button>
+    <button id="saveProject" type="button">저장</button>
+    <button id="pdfExport" type="button">PDF 내보내기</button>
+    <button id="slideExport" type="button">슬라이드 내보내기</button>
+    <button id="download" type="button">HTML 내보내기</button>
+    <input id="projectFile" type="file" accept=".json,.page.json,application/json" hidden>
+  </div>
+</header>
+<main class="app-layout">
+  <section class="main-workspace">
+    <div class="view-tabs" role="tablist" aria-label="작업 화면">
+      <button id="canvasTab" role="tab" aria-selected="true" aria-controls="canvasView">편집 화면</button>
+      <button id="markdownTab" role="tab" aria-selected="false" aria-controls="markdownView">마크다운</button>
+      <button id="cssTab" role="tab" aria-controls="cssView" aria-selected="false">CSS</button>
+      <button id="htmlTab" role="tab" aria-controls="htmlView" aria-selected="false">HTML</button>
+    </div>
+    <div class="view-body">
+      <section class="view-panel" id="cssView" role="tabpanel" aria-labelledby="cssTab" hidden>
+        <textarea id="commonCss" spellcheck="false" aria-label="공통 CSS" placeholder=".article h1 { color: #315c42; }"></textarea>
+      </section>
+      <section class="view-panel" id="htmlView" role="tabpanel" aria-labelledby="htmlTab" hidden>
+        <textarea id="htmlOutput" wrap="soft" readonly spellcheck="false" aria-label="내보낼 HTML 소스"></textarea>
+      </section>
+      <section class="view-panel" id="markdownView" role="tabpanel" hidden>
+        <div class="editor-wrap" id="editorWrap">
+          <textarea id="source" spellcheck="false" aria-label="마크다운 편집기"></textarea>
+          <div class="menu" id="slashMenu" role="menu"></div>
+        </div>
+        <div class="status" id="status">/ 로 블록을 추가하거나 CSV 파일을 드래그하세요.</div>
+      </section>
+      <section class="view-panel" id="canvasView" role="tabpanel">
+        <div class="page-scroll" id="pageScroll">
+          <div class="preview-stage">
+            <div class="page"><article class="article" id="preview"></article></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <aside class="sidebar" id="elementSidebar">
+    <section class="sidebar-section">
+      <div class="sidebar-heading tree-heading">블록 구조<button id="undoElement" type="button" hidden>삭제 취소</button></div>
+      <div class="element-list" id="elementList"><div id="elementEmpty" class="inspector-body">문서에 블록이 없습니다.</div></div>
+    </section>
+  </aside>
+
+  <aside class="sidebar" id="inspectorSidebar">
+    <section class="sidebar-section">
+      <div class="sidebar-heading">속성 편집</div>
+      <div class="inspector-body">
+        <div class="grid-inspector" id="gridInspector">
+          <span id="inspectorPrompt">블록을 선택하면 속성이 표시됩니다.</span>
+          <div id="gridControls" hidden>
+            <strong>그리드</strong>
+            <label>칸 개수 <select id="inspectorCount"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+            <label>배치 방향 <select id="inspectorDirection"><option value="horizontal">가로</option><option value="vertical">세로</option></select></label>
+          </div>
+          <div id="counterControls" hidden>
+            <strong>카운터</strong>
+            <label>수치 <input id="counterValue" type="text" placeholder="예: 41분"></label>
+            <label>항목명 <input id="counterLabel" type="text" placeholder="수치 설명"></label>
+          </div>
+          <div id="chartControls" hidden>
+            <strong>차트 설정</strong>
+            <label>차트 유형 <select id="chartType"></select></label>
+            <small id="chartHint"></small>
+            <label>차트 제목 <input id="chartTitleInput" type="text" placeholder="제목 없음"></label>
+            <label>항목 열 (X) <select id="chartXCol"></select></label>
+            <label>값 열 (Y) <select id="chartYCol"></select></label>
+
+            <div class="chart-sub-group" id="chartColors" hidden>
+              <span class="chart-sub-title">모양 및 색상</span>
+              <label>막대 방향 <select id="barDirection"><option value="horizontal">가로</option><option value="vertical">세로</option></select></label>
+              <label>모서리 둥글기 <input type="number" id="barRadius" min="0" max="20" value="3"><span>px</span></label>
+              <label>막대 색상 <select id="barPalette"><option value="theme">테마 색상</option><option value="solid">단색</option><option value="gradient">순서별 그라데이션</option></select></label>
+              <label>첫 색 <input type="color" id="barStart"></label>
+              <label>끝 색 <input type="color" id="barEnd"></label>
+
+              <label>라인 형태 <select id="lineSmooth"><option value="false">직선</option><option value="true">부드러운 곡선</option></select></label>
+              <label>라인 두께 <input type="number" id="lineWidth" min="1" max="10" value="3"><span>px</span></label>
+              <label>포인트 크기 <input type="number" id="pointRadius" min="0" max="12" value="4"><span>px</span></label>
+
+              <label>파이 형태 <select id="pieInnerRadius"><option value="0">일반 파이</option><option value="0.45">도넛 (45%)</option><option value="0.62">얇은 도넛 (62%)</option></select></label>
+              <label>중앙 텍스트 <input type="text" id="pieCenterLabel" placeholder="합계"></label>
+              <label>조각 라벨 <select id="pieSliceLabel"><option value="percent">퍼센트 (%)</option><option value="value">수치 값</option><option value="name-percent">항목 + %</option><option value="none">표시 안 함</option></select></label>
+              <label>시작 각도 <select id="pieStartAngle"><option value="-90">12시 방향</option><option value="0">3시 방향</option><option value="90">6시 방향</option><option value="180">9시 방향</option></select></label>
+              <label>조각 간격 <input type="number" id="pieGap" min="0" max="10" value="2"><span>px</span></label>
+              <label>차트 정렬 <select id="pieAlign"><option value="center">중앙 정렬</option><option value="left">왼쪽 정렬</option></select></label>
+              <label>범례 위치 <select id="pieLegendPos"><option value="right">오른쪽</option><option value="bottom">하단</option><option value="none">숨김</option></select></label>
+              <label>색상 세트 <select id="piePalette"><option value="natural">내추럴 (기본)</option><option value="ocean">오션 블루</option><option value="warm">테라코타·웜</option><option value="vivid">비비드</option><option value="pastel">파스텔</option><option value="mono">모노톤</option></select></label>
+              <div id="sliceColors"></div>
+            </div>
+
+            <div class="chart-sub-group">
+              <span class="chart-sub-title">표시 및 레이아웃</span>
+              <label>Y축 최소 <input type="number" id="chartYMin" step="any" placeholder="자동"></label>
+              <label>Y축 최대 <input type="number" id="chartYMax" step="any" placeholder="자동"></label>
+              <label>폰트 크기 <input type="number" id="chartFontSize" min="9" max="26" value="12"><span>px</span></label>
+              <label>높이 비율 <select id="chartHeightScale"><option value="0.75">슬림 (75%)</option><option value="1">기본 (100%)</option><option value="1.3">높게 (130%)</option></select></label>
+              <label>보조선 <select id="chartGridLines"><option value="on">표시</option><option value="off">숨김</option></select></label>
+              <label>수치 표시 <select id="chartShowValues"><option value="on">표시</option><option value="off">숨김</option></select></label>
+            </div>
+
+            <div class="chart-sub-group">
+              <span class="chart-sub-title">데이터 편집</span>
+              <label class="chart-data-label">CSV 데이터<textarea id="chartData" rows="6" spellcheck="false" placeholder="항목,값"></textarea></label>
+              <button type="button" id="applyChartData">데이터 적용</button>
+            </div>
+          </div>
+          <div id="headingControls" hidden><strong>제목</strong><label>제목 텍스트 <input id="headingText" type="text"></label></div>
+          <div id="tableControls" hidden><strong>CSV 표</strong><label>CSV 데이터 <textarea id="tableData" rows="8"></textarea></label></div>
+          <div class="style-controls" id="styleControls" hidden>
+            <strong id="styleTitle">스타일</strong>
+            <label id="childTextLabel" hidden>표시 텍스트 <input id="childText"></label>
+            <label id="alignLabel">정렬 <select id="elementAlign"><option value="left">왼쪽</option><option value="center">가운데</option><option value="right">오른쪽</option></select></label>
+            <label id="fontSizeLabel">글자 크기 <input id="elementFontSize" type="number" min="8" max="96" placeholder="기본값"><span>px</span></label>
+            <label id="cardBgLabel" hidden>카드 배경 <input id="cardBgColor" type="color" value="#ffffff"></label>
+            <label id="cardBorderLabel" hidden>테두리 색 <input id="cardBorderColor" type="color" value="#e0e6dc"></label>
+            <label id="cardRadiusLabel" hidden>모서리 <input id="cardRadius" type="number" min="0" max="40" placeholder="11"><span>px</span></label>
+            <label>바깥 여백 <input id="elementMargin" type="number" placeholder="기본값"><span>px</span></label>
+            <label>안쪽 여백 <input id="elementPadding" type="number" min="0" placeholder="기본값"><span>px</span></label>
+          </div>
+          <div id="animationControls" hidden>
+            <strong>애니메이션</strong>
+            <label>재생 여부 <select id="animationEnabled"><option value="on">켜기</option><option value="off">끄기</option></select></label>
+            <label>등장 효과 <select id="animationEffect"><option value="native">기본 동작</option><option value="fade">페이드 인</option><option value="left">왼쪽 → 오른쪽</option><option value="right">오른쪽 → 왼쪽</option><option value="up">아래 → 위</option><option value="down">위 → 아래</option><option value="zoom">확대하며 등장</option></select></label>
+            <label>반복 횟수 <select id="animationRepeat"><option value="1">한 번만</option><option value="2">총 2회</option><option value="3">총 3회</option><option value="loop">무한 반복</option></select></label>
+            <label>재생 시간 <input id="animationDuration" type="number" min="0.2" max="4" step="0.1"><select id="animationDurationUnit"><option value="ms">ms</option><option value="s">s</option></select></label>
+            <label>시작 지연 <input id="animationDelay" type="number" min="0" step="any" value="0"><span>초</span></label>
+            <label>가속 곡선 <select id="animationEasing"></select></label>
+            <label>재생 시점 <select id="animationTrigger"><option value="viewport">화면에 들어오면</option><option value="load">페이지 열 때</option></select></label>
+            <label>노출 기준 <select id="animationThreshold"><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option></select></label>
+            <button id="animationReplay" type="button">다시 재생</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </aside>
+
+  <aside class="sidebar" id="themeSidebar" hidden>
+    <section class="theme-section" aria-labelledby="themeHeading">
+      <h2 id="themeHeading">문서 테마</h2>
+      <div class="theme-fields">
+        <label>테마 <select id="themePreset"><option value="forest">포레스트</option><option value="ocean">오션</option><option value="plum">플럼</option><option value="ink">모노</option><option value="dark">다크</option><option value="custom" disabled>사용자 지정</option></select></label>
+        <label>메인 컬러 <input type="color" id="themeMain"></label>
+        <label>서브 컬러 <input type="color" id="themeSub"></label>
+      </div>
+    </section>
+    <section class="theme-section" aria-labelledby="typeHeading">
+      <h2 id="typeHeading">폰트</h2>
+      <div class="theme-fields">
+        <label>본문 글꼴 <select id="bodyFont"></select></label>
+        <label id="bodyFontCustomLabel" hidden>직접 입력 <input id="bodyFontCustom" type="text" placeholder="글꼴 이름 또는 CSS font-family"></label>
+        <label>제목 글꼴 <select id="headingFont"></select></label>
+        <label id="headingFontCustomLabel" hidden>직접 입력 <input id="headingFontCustom" type="text" placeholder="글꼴 이름 또는 CSS font-family"></label>
+        <label>크기 세트 <select id="typePreset"><option value="compact">작게 · 13px</option><option value="normal">기본 · 14px</option><option value="medium">조금 크게 · 16px</option><option value="large">크게 · 17px</option><option value="reading">큰 글씨 · 20px</option><option value="extra">아주 크게 · 24px</option><option value="jumbo">최대 세트 · 28px</option><option value="custom">사용자 지정</option></select></label>
+        <div id="fontFields" hidden></div>
+        <label>본문 굵기 <select id="bodyWeight"><option value="400">보통</option><option value="500">중간</option><option value="600">굵게</option><option value="700">매우 굵게</option></select></label>
+        <label>제목 굵기 <select id="headingWeight"><option value="400">보통</option><option value="500">중간</option><option value="600">굵게</option><option value="700">매우 굵게</option></select></label>
+        <label>본문 행간 <input id="bodyLineHeight" type="number" min="1" max="3" step="0.05" value="1.75"></label>
+      </div>
+    </section>
+    <section class="theme-section" aria-labelledby="sectionHeading">
+      <h2 id="sectionHeading">섹션</h2>
+      <div class="theme-fields">
+        <label>구분선 <select id="sectionRule"><option value="none">없음</option><option value="solid">실선</option><option value="dotted">점선</option></select></label>
+        <label>간격 (px) <input id="sectionGap" type="number" min="0" step="1" value="48"></label>
+      </div>
+    </section>
+    <section class="theme-section" aria-labelledby="backgroundHeading">
+      <h2 id="backgroundHeading">배경</h2>
+      <div class="theme-fields">
+        <label>페이지 배경 <select id="pageMode"><option value="auto">테마 따라가기</option><option value="custom">직접 지정</option></select></label>
+        <label id="pageSwatch" hidden>페이지 색 <input type="color" id="pageColor"></label>
+        <label>페이지 이미지 <input id="pageImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif"></label>
+        <button id="pageRemove" type="button" hidden>페이지 이미지 제거</button>
+        <label>본문 배경 <select id="paperMode"><option value="auto">테마 따라가기</option><option value="custom">직접 지정</option></select></label>
+        <label id="paperSwatch" hidden>본문 색 <input type="color" id="paperColor"></label>
+        <label>본문 이미지 <input id="paperImage" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif"></label>
+        <button id="paperRemove" type="button" hidden>본문 이미지 제거</button>
+        <small id="imageNotice" role="status"></small>
+      </div>
+    </section>
+  </aside>
+
+  <aside class="sidebar" id="documentSidebar" hidden><div class="sidebar-heading">편집 화면</div></aside>
+</main>
+
+<dialog id="blockHelp">
+  <h2 class="help-title">블록 문법</h2>
+  <p class="help-row">빈 줄에서 /grid를 입력하고 Enter를 누르면 기본 그리드가 생겨요. 캔버스에서 블록을 선택하면 오른쪽 속성 편집 패널에서 세부 설정을 바꿀 수 있어요. CSV 파일을 편집창에 놓으면 차트 블록을 만들어요.</p>
+  <div class="help-content">:::grid count=2 direction=horizontal
+:::item
+첫 번째 칸 내용
+:::item
+두 번째 칸 내용
+:::
+
+:::csv-table
+항목,값
+예시,100
+:::
+
+:::chart type=bar duration=900 easing=ease-out trigger=viewport
+월,시청 시간
+1월,320
+2월,410
+:::</div>
+  <form method="dialog"><button>닫기</button></form>
+</dialog>
+
+<script type="module">
+'use strict';
+
+/* ============================================================================
+ * 1. 상수 및 순수 유틸리티 (Data / Pure Helpers)
+ * ========================================================================== */
+const TWEEN_PRESETS = Object.freeze({
+  'ease-out': ['부드럽게 멈춤', 0, 0, 0.58, 1],
+  'ease-in-out': ['천천히 시작하고 끝', 0.42, 0, 0.58, 1],
+  linear: ['일정한 속도', 0, 0, 1, 1],
+  'ease-in': ['천천히 시작', 0.42, 0, 1, 1],
+  'sine-in-out': ['잔잔하게 가속·감속 (Sine)', 0.37, 0, 0.63, 1],
+  'cubic-in': ['강하게 가속 (Cubic)', 0.32, 0, 0.67, 0],
+  'cubic-out': ['강하게 감속 (Cubic)', 0.33, 1, 0.68, 1],
+  'expo-in-out': ['중간에 빠르게 (Expo)', 0.87, 0, 0.13, 1],
+  'back-out': ['살짝 넘겼다가 복귀 (Back)', 0.34, 1.56, 0.64, 1]
+});
+
+const THEME_PRESETS = Object.freeze({
+  forest: ['#315c42', '#7e9b7c'],
+  ocean: ['#234e76', '#5498a8'],
+  plum: ['#694366', '#ad83a0'],
+  ink: ['#323940', '#838c94'],
+  dark: ['#b2e6cb', '#80a8ae']
+});
+
+const PIE_PALETTES = Object.freeze({
+  natural: ['#5c8369', '#88a88e', '#b5c7a8', '#446853', '#9eb8a0', '#6e9479', '#c7d5bc'],
+  ocean: ['#234e76', '#3d749c', '#5fa0bd', '#88c1d4', '#183754', '#4d88ab', '#a8d5e2'],
+  warm: ['#b85d43', '#d4825a', '#e5ab78', '#8f4232', '#c96f4e', '#edd0a3', '#a6513c'],
+  vivid: ['#2b6cb0', '#d97706', '#059669', '#dc2626', '#7c3aed', '#0891b2', '#db2777'],
+  pastel: ['#8fb8a2', '#9dbad5', '#e6b89c', '#c3aed6', '#f2d096', '#a3d2ca', '#e8a5b4'],
+  mono: ['#2d3530', '#4d5952', '#707e76', '#94a29a', '#b8c4bd', '#3c4640', '#d5ded9']
+});
+
+const FONT_KEYS = Object.freeze(['--font-h1', '--font-h2', '--font-h3', '--font-body', '--font-caption']);
+const FONT_FAMILIES = Object.freeze({
+  pretendard: { label: 'Pretendard', stack: '"Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif' },
+  apple: { label: 'Apple SD Gothic Neo', stack: '"Apple SD Gothic Neo", "Malgun Gothic", sans-serif' },
+  notoSans: { label: 'Noto Sans KR', stack: '"Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif' },
+  nanumGothic: { label: '나눔고딕', stack: '"Nanum Gothic", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif' },
+  notoSerif: { label: 'Noto Serif KR', stack: '"Noto Serif KR", "Nanum Myeongjo", Georgia, serif' },
+  nanumMyeongjo: { label: '나눔명조', stack: '"Nanum Myeongjo", Georgia, serif' }
+});
+const FONT_SETS = Object.freeze({
+  compact: [36, 24, 16, 13, 10],
+  normal: [44, 28, 18, 14, 11],
+  medium: [48, 32, 20, 16, 13],
+  large: [52, 34, 22, 17, 14],
+  reading: [56, 38, 26, 20, 17],
+  extra: [64, 44, 30, 24, 20],
+  jumbo: [72, 50, 36, 28, 24]
+});
+
+const INITIAL_MARKDOWN = `# 미디어 스트리밍 서비스 분석
+
+변화하는 시청 습관과 플랫폼 경쟁 속에서 사람들이 콘텐츠를 어떻게 발견하고 소비하는지 살펴봅니다.
+
+# 시장 현황
+
+구독형 서비스는 콘텐츠와 개인화 추천 경험을 중심으로 변화하고 있습니다.
+
+:::grid count=2 direction=horizontal
+:::item
+시장 데이터
+:::item
+사용자 분석
+:::
+
+# 월별 시청 시간
+
+:::chart type=bar x="월" y="시청 시간(분)" title="월별 평균 시청 시간" duration=900 easing=ease-out trigger=viewport
+월,시청 시간(분)
+1월,320
+2월,410
+3월,380
+4월,520
+:::
+
+# 요약 데이터
+
+:::csv-table
+서비스,구독자,성장률
+Stream A,120000,12%
+Stream B,94000,8%
+Stream C,73000,15%
+:::
+`;
+
+const TextCodec = {
+  escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  },
+  hexColor(value, fallback) {
+    return /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+  },
+  parseOptions(header) {
+    const values = {};
+    for (const match of String(header).matchAll(/([\w-]+)=(?:"([^"]*)"|'([^']*)'|([^\s]+))/g)) {
+      values[match[1]] = match[2] ?? match[3] ?? match[4];
+    }
+    return values;
+  },
+  parseCsv(text) {
+    const rows = [];
+    let row = [], cell = '', quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted && c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') quoted = !quoted;
+      else if (c === ',' && !quoted) { row.push(cell.trim()); cell = ''; }
+      else if ((c === '\n' || c === '\r') && !quoted) {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(cell.trim());
+        cell = '';
+        if (row.some(Boolean)) rows.push(row);
+        row = [];
+      } else cell += c;
+    }
+    row.push(cell.trim());
+    if (row.some(Boolean)) rows.push(row);
+    return rows;
+  },
+  decodeJsonMap(encoded) {
+    try { return JSON.parse(decodeURIComponent(encoded)) || {}; }
+    catch { return {}; }
+  },
+  parseDuration(raw, fallbackMs = 900) {
+    const match = /^([\d.]+)\s*(ms|s)?$/i.exec(String(raw || ''));
+    const unit = match?.[2]?.toLowerCase() === 's' ? 's' : 'ms';
+    const defaultVal = unit === 's' ? fallbackMs / 1000 : fallbackMs;
+    const rawVal = Number(match?.[1]) || defaultVal;
+    const min = unit === 's' ? 0.2 : 200;
+    const max = unit === 's' ? 4 : 4000;
+    const value = Math.max(min, Math.min(max, rawVal));
+    return { value, unit, ms: value * (unit === 's' ? 1000 : 1) };
+  },
+  tweenName(name) {
+    return Object.hasOwn(TWEEN_PRESETS, name) ? name : 'ease-out';
+  },
+  playbackAttrs(options) {
+    const repeat = ['2', '3', 'loop'].includes(options.repeat) ? options.repeat : '1';
+    const enabled = options.enabled === 'off' ? 'off' : 'on';
+    const delay = Math.max(0, Number(options.delay) || 0);
+    return `data-delay="${delay}" data-repeat="${repeat}" data-enabled="${enabled}"`;
+  }
+};
+
+/* ============================================================================
+ * 2. 차트 렌더러 & 마크다운 파서 (Domain Rendering)
+ * ========================================================================== */
+const ChartDrawer = {
+  svgText(x, y, value, anchor = 'start', kind = '', extraAttrs = '') {
+    return `<text class="${kind}" x="${x}" y="${y}" text-anchor="${anchor}" ${extraAttrs}>${TextCodec.escapeHtml(value)}</text>`;
+  },
+  fontSizePx(options) {
+    const size = Number(options.fontSize);
+    return Number.isFinite(size) && size >= 9 && size <= 26 ? size : 12;
+  },
+  groupValues(data) {
+    const groups = new Map();
+    for (const { label, value } of data) {
+      if (!groups.has(label)) groups.set(label, []);
+      groups.get(label).push(value);
+    }
+    return groups;
+  },
+  sliceOverrides(options) {
+    try { return new Map(JSON.parse(decodeURIComponent(options.slices))); }
+    catch { return new Map(); }
+  },
+  defaultSliceColor(index, paletteName = 'natural') {
+    const palette = PIE_PALETTES[paletteName] || PIE_PALETTES.natural;
+    if (index < palette.length) return palette[index];
+    const hue = (145 + index * 67) % 360;
+    const channel = n => {
+      const k = (n + hue / 30) % 12;
+      const value = 0.52 - 0.34 * 0.48 * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+      return Math.round(255 * value).toString(16).padStart(2, '0');
+    };
+    return '#' + [0, 8, 4].map(channel).join('');
+  },
+  interpolateColor(firstHex, lastHex, fraction) {
+    const rgb = [1, 3, 5].map(i => {
+      const a = parseInt(firstHex.slice(i, i + 2), 16);
+      const b = parseInt(lastHex.slice(i, i + 2), 16);
+      return Math.round(a + (b - a) * fraction).toString(16).padStart(2, '0');
+    });
+    return '#' + rgb.join('');
+  },
+  drawBars(data, options, paletteFallback = { start: '#7e9b7c', end: '#315c42' }) {
+    const min = Math.min(0, ...data.map(d => d.value));
+    const max = Math.max(0, ...data.map(d => d.value));
+    const vertical = options.direction === 'vertical';
+    const heightScale = Math.max(0.6, Math.min(1.6, Number(options.heightScale) || 1));
+    const showGrid = options.gridLines !== 'off';
+    const showValues = options.showValues !== 'off';
+    const barRadius = Math.max(0, Math.min(20, Number(options.barRadius ?? 3)));
+    const fontSize = ChartDrawer.fontSizePx(options);
+    const labelMargin = Math.max(126, Math.round(fontSize * 9.5));
+    const plotW = Math.max(320, 630 - labelMargin);
+    const plotH = Math.round(196 * heightScale);
+    const scale = (vertical ? plotH : plotW) / ((max - min) || 1);
+    const zero = vertical ? 28 + max * scale : labelMargin + 14 - min * scale;
+    const longest = Math.max(max, -min) || 1;
+    const slot = 636 / data.length;
+    const rowStep = Math.max(Math.round(36 * heightScale), Math.round(fontSize * 2.3));
+    const barThickness = Math.max(12, Math.round(22 * heightScale));
+
+    let gridMarks = '';
+    if (showGrid && max > min) {
+      for (let step = 1; step <= 4; step++) {
+        const val = min + ((max - min) * step) / 4;
+        if (vertical) {
+          const gy = zero - val * scale;
+          gridMarks += `<line x1="24" x2="676" y1="${gy}" y2="${gy}" class="chart-gridline"/>`;
+        } else {
+          const gx = zero + val * scale;
+          gridMarks += `<line x1="${gx}" x2="${gx}" y1="8" y2="${14 + rowStep * data.length}" class="chart-gridline"/>`;
+        }
+      }
+    }
+
+    const marks = data.map(({ label, value }, i) => {
+      const length = Math.abs(value) * scale;
+      const width = vertical ? Math.min(58, slot * 0.68) : length;
+      const height = vertical ? length : barThickness;
+      const center = 32 + slot * (i + 0.5);
+      const x = vertical ? center - width / 2 : Math.min(zero, zero + value * scale);
+      const y = vertical ? Math.min(zero, zero - value * scale) : 12 + i * rowStep;
+      const origin = vertical
+        ? (value < 0 ? 'center top' : 'center bottom')
+        : (value < 0 ? 'right center' : 'left center');
+
+      let fill = '';
+      if (options.palette === 'gradient') {
+        const first = TextCodec.hexColor(options.barStart, paletteFallback.start);
+        const last = TextCodec.hexColor(options.barEnd, paletteFallback.end);
+        fill = ChartDrawer.interpolateColor(first, last, i / Math.max(1, data.length - 1));
+      } else if (options.palette === 'solid') {
+        fill = TextCodec.hexColor(options.barFill, '');
+      }
+
+      const rect = `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${barRadius}" data-motion="bar" data-axis="${vertical ? 'y' : 'x'}" data-ratio="${Math.abs(value) / longest}" style="${fill ? 'fill:' + fill + ';' : ''}transform-box:fill-box;transform-origin:${origin}"/>`;
+      const category = vertical ? ChartDrawer.svgText(center, plotH + 54 + fontSize, label, 'middle') : ChartDrawer.svgText(labelMargin, y + barThickness * 0.5 + fontSize * 0.35, label, 'end');
+      const number = !showValues ? '' : (vertical
+        ? ChartDrawer.svgText(center, value < 0 ? y + height + fontSize + 4 : y - 6, value, 'middle', 'chart-value')
+        : ChartDrawer.svgText(x + width + 6, y + barThickness * 0.5 + fontSize * 0.35, value, 'start', 'chart-value'));
+      return category + rect + number;
+    });
+
+    const baseline = vertical ? `<line x1="24" x2="676" y1="${zero}" y2="${zero}" class="chart-gridline"/>` : '';
+    return { height: vertical ? plotH + 70 + fontSize : 24 + rowStep * data.length, marks: gridMarks + baseline + marks.join('') };
+  },
+  drawSeries(data, options) {
+    const parseOrder = label => {
+      if (/^\d{1,2}월$/.test(label)) return parseInt(label, 10);
+      if (/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(label)) return Date.parse(label);
+      return NaN;
+    };
+    const points = data.map((d, i) => ({ ...d, t: parseOrder(d.label), i }));
+    if (points.every(p => Number.isFinite(p.t))) points.sort((a, b) => a.t - b.t);
+    else points.forEach(p => { p.t = p.i; });
+
+    const heightScale = Math.max(0.6, Math.min(1.6, Number(options.heightScale) || 1));
+    const showGrid = options.gridLines !== 'off';
+    const showValues = options.showValues === 'on';
+    const smooth = options.smooth === 'true';
+    const lineWidth = Math.max(1, Math.min(10, Number(options.lineWidth ?? 3)));
+    const pointRadius = Math.max(0, Math.min(12, Number(options.pointRadius ?? 4)));
+    const fontSize = ChartDrawer.fontSizePx(options);
+    const leftPad = Math.max(58, Math.round(fontSize * 4.5));
+    const bottomY = Math.round(185 * heightScale);
+    const topY = 30;
+    const spanY = Math.max(60, bottomY - topY);
+
+    const lo = Math.min(...points.map(p => p.value));
+    const hi = Math.max(...points.map(p => p.value));
+    const customMin = options.yMin !== undefined && options.yMin !== '' && Number.isFinite(Number(options.yMin)) ? Number(options.yMin) : lo;
+    const customMax = options.yMax !== undefined && options.yMax !== '' && Number.isFinite(Number(options.yMax)) ? Number(options.yMax) : hi;
+    const minVal = customMin <= customMax ? customMin : customMax;
+    const maxVal = customMin <= customMax ? customMax : customMin;
+    const clampY = y => Math.max(topY, Math.min(bottomY, y));
+    const spanT = points.at(-1).t - points[0].t;
+    for (const p of points) {
+      p.x = leftPad + (655 - leftPad) * (spanT === 0 ? 0.5 : (p.t - points[0].t) / spanT);
+      const rawY = maxVal === minVal ? topY + spanY / 2 : bottomY - spanY * (p.value - minVal) / (maxVal - minVal);
+      p.y = clampY(rawY);
+    }
+
+    let path = '';
+    if (smooth && points.length > 1) {
+      path = `M${points[0].x} ${points[0].y}`;
+      for (let i = 0; i < points.length - 1; i++) {
+        const p0 = points[i], p1 = points[i + 1];
+        const cx = (p0.x + p1.x) / 2;
+        path += ` C${cx} ${p0.y}, ${cx} ${p1.y}, ${p1.x} ${p1.y}`;
+      }
+    } else {
+      path = points.map((p, i) => (i ? 'L' : 'M') + p.x + ' ' + p.y).join(' ');
+    }
+
+    let marks = '';
+    if (showGrid) {
+      for (let s = 0; s <= 3; s++) {
+        const gy = topY + (spanY * s) / 3;
+        marks += `<line x1="${leftPad - 4}" x2="660" y1="${gy}" y2="${gy}" class="chart-gridline"/>`;
+      }
+    }
+    marks += ChartDrawer.svgText(leftPad - 10, topY + 4, maxVal, 'end') + (maxVal === minVal ? '' : ChartDrawer.svgText(leftPad - 10, bottomY, minVal, 'end'));
+    marks += `<path d="${path}" fill="none" stroke="#4e8265" style="stroke:${TextCodec.hexColor(options.lineColor, '')}" stroke-width="${lineWidth}" pathLength="1" stroke-dasharray="1" data-motion="line"/>`;
+    points.forEach((p, i) => {
+      if (pointRadius > 0) {
+        marks += `<circle cx="${p.x}" cy="${p.y}" r="${pointRadius}" fill="#47705a" style="fill:${TextCodec.hexColor(options.pointColor, '')}" data-motion="fade"><title>${TextCodec.escapeHtml(p.label)} · ${p.value}</title></circle>`;
+      }
+      if (showValues) {
+        marks += ChartDrawer.svgText(p.x, p.y - pointRadius - 6, p.value, 'middle', 'chart-value');
+      }
+      if (i % Math.ceil(points.length / 8) === 0 || i === points.length - 1) {
+        marks += ChartDrawer.svgText(p.x, bottomY + 16 + fontSize, p.label, 'middle');
+      }
+    });
+    return { height: bottomY + 32 + fontSize, marks };
+  },
+  drawBoxes(data, options) {
+    const groups = ChartDrawer.groupValues(data);
+    const all = data.map(d => d.value);
+    const min = Math.min(...all);
+    const max = Math.max(...all);
+    const heightScale = Math.max(0.6, Math.min(1.6, Number(options.heightScale) || 1));
+    const showGrid = options.gridLines !== 'off';
+    const fontSize = ChartDrawer.fontSizePx(options);
+    const labelMargin = Math.max(125, Math.round(fontSize * 9.5));
+    const plotW = Math.max(320, 630 - labelMargin);
+    const rowStep = Math.max(Math.round(42 * heightScale), Math.round(fontSize * 2.5));
+    const toX = n => (max === min ? labelMargin + plotW / 2 : labelMargin + 15 + (n - min) * (plotW - 15) / (max - min));
+    let marks = '', y = 27;
+
+    if (showGrid && max > min) {
+      for (let s = 0; s <= 4; s++) {
+        const gx = labelMargin + 15 + ((plotW - 15) * s) / 4;
+        marks += `<line x1="${gx}" x2="${gx}" y1="10" y2="${27 + groups.size * rowStep}" class="chart-gridline"/>`;
+      }
+    }
+
+    for (const [label, values] of groups) {
+      values.sort((a, b) => a - b);
+      const quantile = p => {
+        const idx = (values.length - 1) * p;
+        const loIdx = Math.floor(idx);
+        return values[loIdx] + (values[Math.ceil(idx)] - values[loIdx]) * (idx - loIdx);
+      };
+      const q1 = quantile(0.25), q3 = quantile(0.75), med = quantile(0.5);
+      const fence = 1.5 * (q3 - q1);
+      const inside = values.filter(n => n >= q1 - fence && n <= q3 + fence);
+      const low = toX(inside[0]), high = toX(inside.at(-1));
+      marks += ChartDrawer.svgText(labelMargin, y + fontSize * 0.35, label, 'end')
+        + `<g data-motion="fade" stroke="#53755f" style="stroke:${TextCodec.hexColor(options.whiskerColor, '')}"><title>Q1 ${q1} · 중앙값 ${med} · Q3 ${q3}</title><path d="M${low} ${y} H${high} M${low} ${y - 7}v14 M${high} ${y - 7}v14"/><rect x="${toX(q1)}" y="${y - 10}" width="${Math.max(1, toX(q3) - toX(q1))}" height="20" fill="#c2d5be" style="fill:${TextCodec.hexColor(options.boxColor, '')}"/><path d="M${toX(med)} ${y - 10}v20" stroke-width="3"/>`;
+      for (const n of values.filter(n => n < q1 - fence || n > q3 + fence)) {
+        marks += `<circle cx="${toX(n)}" cy="${y}" r="3" fill="white"/>`;
+      }
+      marks += '</g>';
+      y += rowStep;
+    }
+    return { height: y + 12 + fontSize, marks: marks + ChartDrawer.svgText(toX(min), y + fontSize * 0.4, min) + (min === max ? '' : ChartDrawer.svgText(toX(max), y + fontSize * 0.4, max, 'end')) };
+  },
+  drawPie(data, options) {
+    const overrides = ChartDrawer.sliceOverrides(options);
+    const groups = ChartDrawer.groupValues(data);
+    const total = data.reduce((sum, d) => sum + d.value, 0);
+    if (total <= 0 || data.some(d => d.value < 0)) {
+      return { height: 72, marks: ChartDrawer.svgText(20, 38, '파이 차트에는 양수 합계와 0 이상의 값이 필요합니다.') };
+    }
+    const heightScale = Math.max(0.6, Math.min(1.6, Number(options.heightScale) || 1));
+    const innerRatio = Math.max(0, Math.min(0.75, Number(options.innerRadius) || 0));
+    const showValues = options.showValues !== 'off';
+    const sliceLabelMode = options.sliceLabel || (showValues ? 'percent' : 'none');
+    const paletteName = options.piePalette || 'natural';
+    const legendPos = ['right', 'bottom', 'none'].includes(options.legendPos) ? options.legendPos : 'right';
+    const align = options.align === 'left' ? 'left' : 'center';
+    const fontSize = ChartDrawer.fontSizePx(options);
+    const startDeg = Number.isFinite(Number(options.startAngle)) ? Number(options.startAngle) : -90;
+    const strokeGap = Math.max(0, Math.min(10, Number(options.pieGap ?? 2)));
+    const centerTitle = options.centerLabel || '합계';
+
+    const radius = Math.round(92 * Math.min(1.25, heightScale));
+    const innerR = Math.round(radius * innerRatio);
+    const legendRows = groups.size;
+    const rowHeight = Math.max(26, Math.round(fontSize * 1.9));
+
+    let cx = 148, cy = 120, totalHeight = 240, legendX = 292;
+    if (legendPos === 'right') {
+      totalHeight = Math.max(Math.round(240 * heightScale), legendRows * rowHeight + 36);
+      cy = Math.round(totalHeight / 2);
+      if (align === 'left') {
+        cx = radius + 24;
+        legendX = cx + radius + 36;
+      } else {
+        const estLegendW = Math.min(340, Math.max(180, fontSize * 14));
+        const totalContentW = radius * 2 + 36 + estLegendW;
+        const startX = Math.max(20, Math.round((700 - totalContentW) / 2));
+        cx = startX + radius;
+        legendX = cx + radius + 36;
+      }
+    } else if (legendPos === 'bottom') {
+      cx = align === 'left' ? radius + 24 : 350;
+      cy = radius + 24;
+      const colsPerRow = fontSize >= 17 ? 2 : 3;
+      const rowsNeeded = Math.ceil(legendRows / colsPerRow);
+      totalHeight = cy + radius + 26 + rowsNeeded * rowHeight;
+    } else {
+      cx = align === 'left' ? radius + 24 : 350;
+      totalHeight = Math.max(Math.round(230 * heightScale), radius * 2 + 40);
+      cy = Math.round(totalHeight / 2);
+    }
+
+    let marks = '', angle = (startDeg * Math.PI) / 180, index = 0;
+    const strokeAttr = strokeGap > 0 ? `stroke="var(--theme-paper,#ffffff)" stroke-width="${strokeGap}" stroke-linejoin="round"` : '';
+
+    for (const [label, values] of groups) {
+      const sum = values.reduce((a, b) => a + b, 0);
+      const share = sum / total;
+      const next = angle + 2 * Math.PI * share;
+      const color = TextCodec.hexColor(overrides.get(label), ChartDrawer.defaultSliceColor(index, paletteName));
+      const titleTip = `<title>${TextCodec.escapeHtml(label)}: ${sum.toLocaleString()} (${(share * 100).toFixed(1)}%)</title>`;
+
+      if (share >= 0.9999) {
+        if (innerR > 0) {
+          const ringR = (radius + innerR) / 2;
+          const ringW = radius - innerR;
+          marks += `<circle cx="${cx}" cy="${cy}" r="${ringR}" fill="none" stroke="${color}" stroke-width="${ringW}" data-motion="fade">${titleTip}</circle>`;
+        } else {
+          marks += `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="${color}" data-motion="fade">${titleTip}</circle>`;
+        }
+      } else if (share > 0) {
+        const largeArc = share > 0.5 ? 1 : 0;
+        const x1 = cx + radius * Math.cos(angle), y1 = cy + radius * Math.sin(angle);
+        const x2 = cx + radius * Math.cos(next), y2 = cy + radius * Math.sin(next);
+        if (innerR > 0) {
+          const ix1 = cx + innerR * Math.cos(next), iy1 = cy + innerR * Math.sin(next);
+          const ix2 = cx + innerR * Math.cos(angle), iy2 = cy + innerR * Math.sin(angle);
+          marks += `<path d="M${x1} ${y1} A${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} L${ix1} ${iy1} A${innerR} ${innerR} 0 ${largeArc} 0 ${ix2} ${iy2} Z" fill="${color}" ${strokeAttr} data-motion="fade">${titleTip}</path>`;
+        } else {
+          marks += `<path d="M${cx} ${cy} L${x1} ${y1} A${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} Z" fill="${color}" ${strokeAttr} data-motion="fade">${titleTip}</path>`;
+        }
+      }
+
+      if (sliceLabelMode !== 'none' && share >= 0.05) {
+        const midAngle = (angle + next) / 2;
+        const labelR = innerR > 0 ? (radius + innerR) / 2 : radius * 0.62;
+        const lx = cx + labelR * Math.cos(midAngle);
+        const ly = cy + labelR * Math.sin(midAngle) + Math.round(fontSize * 0.35);
+        const pctText = `${Math.round(share * 100)}%`;
+        const sliceText = sliceLabelMode === 'value' ? sum.toLocaleString()
+          : sliceLabelMode === 'name-percent' ? `${label} ${pctText}`
+          : pctText;
+        const sliceFontSize = sliceLabelMode === 'name-percent' ? Math.max(10, fontSize - 1) : fontSize;
+        marks += `<text x="${lx}" y="${ly}" text-anchor="middle" style="fill:#ffffff;font-weight:700;font-size:${sliceFontSize}px;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,0.45)">${TextCodec.escapeHtml(sliceText)}</text>`;
+      }
+
+      const swatchSize = Math.max(11, Math.round(fontSize * 0.85));
+      if (legendPos === 'right') {
+        const legendStartY = Math.round((totalHeight - legendRows * rowHeight) / 2) + Math.round(rowHeight * 0.65);
+        const ly = legendStartY + index * rowHeight;
+        marks += `<rect data-slice="${TextCodec.escapeHtml(label)}" x="${legendX}" y="${ly - swatchSize + 2}" width="${swatchSize}" height="${swatchSize}" rx="3" fill="${color}"/>`
+          + ChartDrawer.svgText(legendX + swatchSize + 8, ly, `${label} · ${sum.toLocaleString()} (${(share * 100).toFixed(1)}%)`);
+      } else if (legendPos === 'bottom') {
+        const colsPerRow = fontSize >= 17 ? 2 : 3;
+        const colW = Math.floor(640 / colsPerRow);
+        const baseLeft = align === 'left' ? 24 : Math.round((700 - colsPerRow * colW) / 2) + 12;
+        const col = index % colsPerRow;
+        const row = Math.floor(index / colsPerRow);
+        const lx = baseLeft + col * colW;
+        const ly = cy + radius + 34 + row * rowHeight;
+        marks += `<rect data-slice="${TextCodec.escapeHtml(label)}" x="${lx}" y="${ly - swatchSize + 2}" width="${swatchSize}" height="${swatchSize}" rx="3" fill="${color}"/>`
+          + ChartDrawer.svgText(lx + swatchSize + 7, ly, `${label} (${(share * 100).toFixed(1)}%)`);
+      } else {
+        marks += `<circle data-slice="${TextCodec.escapeHtml(label)}" cx="0" cy="0" r="0" fill="${color}" visibility="hidden"/>`;
+      }
+
+      angle = next;
+      index++;
+    }
+
+    if (innerR >= 28) {
+      const subSize = Math.max(11, Math.round(fontSize * 0.88));
+      const mainSize = Math.max(15, Math.round(fontSize * 1.25));
+      marks += `<text x="${cx}" y="${cy - 4}" text-anchor="middle" style="font-size:${subSize}px;fill:#6a776c">${TextCodec.escapeHtml(centerTitle)}</text>`
+        + `<text x="${cx}" y="${cy + Math.round(mainSize * 0.95)}" text-anchor="middle" style="font-size:${mainSize}px;font-weight:700;fill:#253c2c">${total.toLocaleString()}</text>`;
+    }
+
+    return { height: totalHeight, marks };
+  }
+};
+
+const CHART_TYPES = Object.freeze({
+  bar: { name: '막대 차트', hint: '항목별 값을 비교합니다.', draw: ChartDrawer.drawBars },
+  line: { name: '라인 차트', hint: '연속된 값이나 날짜·월 흐름을 라인으로 연결합니다. 일반 항목은 CSV 순서를 따릅니다.', draw: ChartDrawer.drawSeries },
+  box: { name: '박스플롯', hint: '같은 항목의 관측값을 묶어 중앙값, 사분위수, 수염과 이상치를 표시합니다.', draw: ChartDrawer.drawBoxes },
+  pie: { name: '파이 차트', hint: '항목별 합계를 전체의 비율로 표시합니다. 음수가 없는 데이터에 사용하세요.', draw: ChartDrawer.drawPie }
+});
+
+class MarkdownParser {
+  constructor(chartTypes = CHART_TYPES) {
+    this.chartTypes = chartTypes;
+  }
+
+  inline(text) {
+    let out = TextCodec.escapeHtml(text);
+    out = out.replace(/!\[([^\]]*)\]\((data:image\/[^)]+)\)/g, '<img alt="$1" src="$2">');
+    out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    out = out.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>');
+    return out;
+  }
+
+  counterSettings(sourceText) {
+    const options = TextCodec.parseOptions(sourceText);
+    if (Object.hasOwn(options, 'value')) {
+      const duration = TextCodec.parseDuration(options.duration || '900ms', 900);
+      return {
+        number: options.value || '',
+        label: options.label || '',
+        duration: duration.ms,
+        durationValue: duration.value,
+        unit: duration.unit,
+        easing: TextCodec.tweenName(options.easing),
+        trigger: options.trigger === 'load' ? 'load' : 'viewport',
+        threshold: [25, 50, 75, 100].includes(Number(options.threshold)) ? Number(options.threshold) : 100
+      };
+    }
+    const parts = sourceText.split('|').map(v => v.trim());
+    return {
+      number: parts[0] || '',
+      label: parts[1] || '',
+      duration: 900,
+      durationValue: 900,
+      unit: 'ms',
+      easing: 'ease-out',
+      trigger: 'viewport',
+      threshold: 100
+    };
+  }
+
+  counterCard(sourceText, start, rawLine) {
+    const settings = this.counterSettings(sourceText);
+    const match = /^(-?[\d,.]+)(.*)$/.exec(settings.number);
+    const value = match ? match[1].replace(/,/g, '') : '0';
+    const suffix = match ? match[2] : '';
+    const raw = rawLine || `:::counter ${sourceText}`;
+    const attrs = TextCodec.playbackAttrs(TextCodec.parseOptions(sourceText));
+    return `<div class="stat-card" ${attrs} tabindex="0" data-start="${start}" data-source="${encodeURIComponent(raw)}" data-duration="${settings.duration}" data-duration-value="${settings.durationValue}" data-duration-unit="${settings.unit}" data-easing="${settings.easing}" data-trigger="${settings.trigger}" data-threshold="${settings.threshold}"><div class="stat-value" data-count="${TextCodec.escapeHtml(value)}" data-suffix="${TextCodec.escapeHtml(suffix)}">${TextCodec.escapeHtml(settings.number)}</div><div class="stat-label">${TextCodec.escapeHtml(settings.label)}</div></div>`;
+  }
+
+  chartHtml(block, start) {
+    const rows = TextCodec.parseCsv(block.body.trim());
+    if (rows.length < 2) return '<p class="error">차트에 머리글과 데이터가 필요합니다.</p>';
+    const headings = rows[0];
+    const options = block.options;
+    const xName = options.x || headings[0];
+    const yName = options.y
+      || headings.find((_, i) => headings[i] !== xName && rows.slice(1).some(r => r[i] !== '' && Number.isFinite(Number(String(r[i]).replace(/,/g, '')))))
+      || headings[1];
+    const xi = Math.max(0, headings.indexOf(xName));
+    const yi = Math.max(0, headings.indexOf(yName));
+    const values = rows.slice(1)
+      .filter(r => r[yi]?.trim())
+      .map(r => ({ label: r[xi] || '', value: Number(String(r[yi] || '').replace(/,/g, '')) }))
+      .filter(d => Number.isFinite(d.value));
+    if (!values.length) return '<p class="error">숫자 값이 있는 열을 확인해 주세요.</p>';
+
+    const type = Object.hasOwn(this.chartTypes, options.type) ? options.type : 'bar';
+    const { height, marks } = this.chartTypes[type].draw(values, options);
+    const duration = TextCodec.parseDuration(options.duration || '900ms', 900);
+    const easing = TextCodec.tweenName(options.easing);
+    const trigger = options.trigger === 'load' ? 'load' : 'viewport';
+    const threshold = [25, 50, 75, 100].includes(Number(options.threshold)) ? Number(options.threshold) : 100;
+    const title = options.title ? `<h3 class="chart-title">${TextCodec.escapeHtml(options.title)}</h3>` : '';
+    const fontSize = ChartDrawer.fontSizePx(options);
+    const encoded = encodeURIComponent(block.raw);
+    return `<section class="chart-card" ${TextCodec.playbackAttrs(options)} data-type="${type}" data-start="${start}" data-source="${encoded}" data-trigger="${trigger}" data-threshold="${threshold}" data-duration="${duration.ms}" data-duration-unit="${duration.unit}" data-duration-value="${duration.value}" data-easing="${easing}" style="--chart-font:${fontSize}px">${title}<svg class="chart-svg" viewBox="0 0 700 ${height}" role="img" aria-label="${TextCodec.escapeHtml(`${xName}별 ${yName} ${this.chartTypes[type].name}`)}">${marks}</svg></section>`;
+  }
+
+  styleAttributes(style, line) {
+    if (!style) return '';
+    const declarations = [];
+    if (['left', 'center', 'right'].includes(style.align)) declarations.push(`text-align:${style.align}`);
+    const size = Number.parseFloat(style['font-size']);
+    if (Number.isFinite(size) && size >= 8 && size <= 96) declarations.push(`font-size:${size}px`);
+    if (style['background-color'] && /^#[0-9a-f]{6}$/i.test(style['background-color'])) {
+      declarations.push(`background-color:${style['background-color']}`);
+    }
+    if (style['border-color'] && /^#[0-9a-f]{6}$/i.test(style['border-color'])) {
+      declarations.push(`border-color:${style['border-color']}`);
+    }
+    if (/^\d+px$/.test(style['border-radius'])) {
+      declarations.push(`border-radius:${style['border-radius']}`);
+    }
+    for (const key of ['margin', 'padding']) {
+      if (/^-?\d+px$/.test(style[key]) && (key === 'margin' || parseInt(style[key], 10) >= 0)) {
+        declarations.push(`${key}:${style[key]}`);
+      }
+    }
+    return declarations.length || style.children || style.animation
+      ? ` style="${declarations.join(';')}" data-style-start="${line}"`
+      : '';
+  }
+
+  styleMarkup(markup, style, line) {
+    if (!style) return markup;
+    return markup.replace(/^<([a-z][\w-]*)([^>]*)>/, (_, tag, rawAttrs) => {
+      const attrs = rawAttrs.replace(/\sstyle="([^"]*)"/, '');
+      const existing = (rawAttrs.match(/\sstyle="([^"]*)"/) || [])[1] || '';
+      const added = (this.styleAttributes(style, line).match(/\sstyle="([^"]*)"/) || [])[1] || '';
+      const styleText = [existing, added].filter(Boolean).join(';');
+      return `<${tag}${attrs}${styleText ? ` style="${styleText}"` : ''} data-style-start="${line}">`;
+    });
+  }
+
+  renderGridBlock(bodyLines, gridHeaderArg, start, raw, headingSequence) {
+    const gridOptions = TextCodec.parseOptions(gridHeaderArg || '');
+    const count = Math.max(1, Math.min(6, Number(gridOptions.count) || 2));
+    const direction = gridOptions.direction === 'vertical' ? 'vertical' : 'horizontal';
+    const hasItems = bodyLines.some(v => /^[ \t]*:::item[ \t]*$/.test(v));
+    const counterLines = [];
+    let itemStyle = null, itemStyleLine = -1;
+
+    bodyLines.forEach((value, idx) => {
+      const styleMatch = value.match(/^[ \t]*:::style(?:\s+(.*))?$/);
+      if (styleMatch) {
+        itemStyle = TextCodec.parseOptions(styleMatch[1] || '');
+        itemStyleLine = start + 1 + idx;
+        return;
+      }
+      const match = value.match(/^[ \t]*:::counter[ \t]*(.*)$/);
+      if (match) {
+        counterLines.push({ match, index: idx, value, style: itemStyle, styleLine: itemStyleLine });
+        itemStyle = null;
+        itemStyleLine = -1;
+      }
+    });
+
+    let cells = '';
+    if (hasItems) {
+      const items = bodyLines.join('\n').split(/^[ \t]*:::item[ \t]*$/m).slice(1).map(v => v.trim());
+      while (items.length < count) items.push('');
+      const markers = bodyLines.flatMap((line, idx) => line.trim() === ':::item' ? [idx] : []);
+      cells = items.slice(0, count).map((value, idx) => {
+        let first = markers[idx] + 1;
+        while (first < bodyLines.length && !bodyLines[first].trim()) first++;
+        const offset = start + 1 + first;
+        const content = value
+          ? this.renderBlocks(value, true, headingSequence).html.replace(/ data-(start|style-start)="(\d+)"/g, (_, key, n) => ` data-${key}="${offset + Number(n)}"`)
+          : '<div class="grid-placeholder">내용을 입력하세요</div>';
+        return `<div class="grid-item">${content}</div>`;
+      }).join('');
+    } else if (counterLines.length) {
+      cells = counterLines.slice(0, count).map(item =>
+        `<div class="grid-item">${this.styleMarkup(this.counterCard(item.match[1], start + 1 + item.index, item.value), item.style, item.styleLine)}</div>`
+      ).join('');
+      for (let idx = counterLines.length; idx < count; idx++) {
+        cells += '<div class="grid-item"><div class="grid-placeholder">내용을 입력하세요</div></div>';
+      }
+    } else {
+      const items = bodyLines.join('\n').split(/^[ \t]*:::item[ \t]*$/m).slice(1).map(v => v.trim());
+      while (items.length < count) items.push('');
+      cells = items.slice(0, count).map(value =>
+        `<div class="grid-item">${value ? this.renderBlocks(value, true, headingSequence).html : '<div class="grid-placeholder">내용을 입력하세요</div>'}</div>`
+      ).join('');
+    }
+
+    return `<div class="grid-cards ${direction}" tabindex="0" data-start="${start}" data-source="${encodeURIComponent(raw)}" data-count="${count}" data-direction="${direction}" style="--item-count:${count}">${cells}</div>`;
+  }
+
+  renderBlocks(text, nested = false, headingSequence = { next: 0 }) {
+    const lines = text.replace(/\r/g, '').split('\n');
+    let html = '', paragraph = [], list = [], headings = [], i = 0;
+    let pendingStyle = null, pendingStyleLine = -1;
+
+    const plain = (markup, start, end) => {
+      let nextMarkup = markup;
+      if (!nested) {
+        const src = encodeURIComponent(lines.slice(start, end).join('\n'));
+        nextMarkup = nextMarkup.replace(/^<([a-z]+)/, (_, tag) => `<${tag} data-start="${start}" data-source="${src}"`);
+      }
+      html += this.styleMarkup(nextMarkup, pendingStyle, pendingStyleLine);
+      pendingStyle = null;
+      pendingStyleLine = -1;
+    };
+
+    const flush = () => {
+      if (paragraph.length) {
+        plain(`<p>${this.inline(paragraph.join(' '))}</p>`, i - paragraph.length, i);
+        paragraph = [];
+      }
+      if (list.length) {
+        plain(`<ul>${list.map(item => `<li>${this.inline(item)}</li>`).join('')}</ul>`, i - list.length, i);
+        list = [];
+      }
+    };
+
+    while (i < lines.length) {
+      const line = lines[i];
+      const styleDirective = line.match(/^:::style(?:\s+(.*))?$/);
+      if (styleDirective) {
+        flush();
+        pendingStyle = TextCodec.parseOptions(styleDirective[1] || '');
+        pendingStyleLine = i;
+        i++;
+        continue;
+      }
+
+      const chart = line.match(/^:::chart\s*(.*)$/);
+      const grid = line.match(/^:::grid(?:\s+(.*))?$/);
+      const counter = line.match(/^:::counter\s*(.*)$/);
+      const csv = line.trim() === ':::csv-table';
+
+      if (chart || grid || counter || csv) {
+        flush();
+        const body = [], start = i;
+        i++;
+        while (i < lines.length && lines[i].trim() !== ':::') { body.push(lines[i]); i++; }
+        i++;
+        const raw = lines.slice(start, i).join('\n');
+
+        if (chart) {
+          const blockHtml = this.chartHtml({ raw, body: body.join('\n'), options: TextCodec.parseOptions(chart[1]) }, start);
+          html += this.styleMarkup(blockHtml, pendingStyle, pendingStyleLine);
+        } else if (grid) {
+          html += this.styleMarkup(this.renderGridBlock(body, grid[1], start, raw, headingSequence), pendingStyle, pendingStyleLine);
+        } else if (counter) {
+          const blockHtml = this.counterCard(counter[1] || '', start, lines.slice(start, i).join('\n').split('\n')[0]);
+          html += this.styleMarkup(blockHtml, pendingStyle, pendingStyleLine);
+        } else {
+          const data = TextCodec.parseCsv(body.join('\n'));
+          if (data.length) {
+            const thead = `<thead><tr>${data[0].map(c => `<th>${TextCodec.escapeHtml(c)}</th>`).join('')}</tr></thead>`;
+            const tbody = `<tbody>${data.slice(1).map(row => `<tr>${data[0].map((_, j) => `<td>${TextCodec.escapeHtml(row[j] || '')}</td>`).join('')}</tr>`).join('')}</tbody>`;
+            html += `<table data-start="${start}" data-source="${encodeURIComponent(raw)}"${this.styleAttributes(pendingStyle, pendingStyleLine)}>${thead}${tbody}</table>`;
+          }
+        }
+        pendingStyle = null;
+        pendingStyleLine = -1;
+        continue;
+      }
+
+      if (/^\s*(?:(?:-\s*){3,}|(?:\*\s*){3,}|(?:_\s*){3,})\s*$/.test(line)) {
+        flush(); plain('<hr>', i, i + 1); i++; continue;
+      }
+      const heading = line.match(/^(#{1,6})\s+(.+)$/);
+      if (heading) {
+        flush();
+        const level = heading[1].length;
+        const label = heading[2].replace(/\s+#+\s*$/, '');
+        const id = `section-${headingSequence.next++}`;
+        html += `<h${level} id="${id}" data-start="${i}"${this.styleAttributes(pendingStyle, pendingStyleLine)}>${this.inline(label)}</h${level}>`;
+        if (level === 1) headings.push({ id, label });
+        pendingStyle = null;
+        pendingStyleLine = -1;
+        i++;
+        continue;
+      }
+      if (/^\s*[-*+]\s+/.test(line)) {
+        flush(); list.push(line.replace(/^\s*[-*+]\s+/, '')); i++; continue;
+      }
+      if (/^\s*```/.test(line)) {
+        flush();
+        const start = i, code = [];
+        i++;
+        while (i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i++]);
+        i++;
+        plain(`<pre>${TextCodec.escapeHtml(code.join('\n'))}</pre>`, start, i);
+        continue;
+      }
+      if (/^>\s?/.test(line)) {
+        flush(); plain(`<blockquote>${this.inline(line.replace(/^>\s?/, ''))}</blockquote>`, i, i + 1); i++; continue;
+      }
+      if (!line.trim()) { flush(); i++; continue; }
+      if (list.length) flush();
+      paragraph.push(line.trim());
+      i++;
+    }
+
+    flush();
+    return { html, headings };
+  }
+}
+
+/* ============================================================================
+ * 3. 애니메이션 & 문서 조립/내보내기 (Presentation & Export)
+ * ========================================================================== */
+function mountAnimations(root, presets, onSlideEntry = false) {
+  function sampleCurve(t, [x1, y1, x2, y2]) {
+    if (t === 0 || t === 1) return t;
+    const point = (u, a, b) => 3 * (1 - u) ** 2 * u * a + 3 * (1 - u) * u * u * b + u ** 3;
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 22; i++) {
+      const mid = (lo + hi) / 2;
+      if (point(mid, x1, x2) < t) lo = mid; else hi = mid;
+    }
+    return point((lo + hi) / 2, y1, y2);
+  }
+
+  const players = new Map(), observers = [];
+  root.querySelectorAll('[data-effect]').forEach(card => {
+    if (card.dataset.enabled === 'off') return;
+    const iterations = card.dataset.repeat === 'loop' ? Infinity : Number(card.dataset.repeat) || 1;
+    let frame = 0, timer = 0, animations = [];
+    const value = card.querySelector('.stat-value');
+    const originalText = value?.textContent;
+
+    function stop() {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      if (value) value.textContent = originalText;
+      animations.forEach(a => a.cancel());
+      animations = [];
+    }
+    function startCounter(value, duration, curve) {
+      const end = Number(value.dataset.count), start = performance.now();
+      if (!Number.isFinite(end)) return;
+      const numericText = originalText.slice(0, originalText.length - value.dataset.suffix.length);
+      const decimals = numericText.split('.')[1]?.length || 0;
+      const formatter = new Intl.NumberFormat('en-US', {
+        useGrouping: numericText.includes(','),
+        minimumFractionDigits: Math.min(decimals, 20),
+        maximumFractionDigits: Math.min(decimals, 20)
+      });
+      function tick(now) {
+        const elapsed = Math.max(0, (now - start) / duration);
+        const done = elapsed >= iterations;
+        const t = done ? 1 : elapsed % 1;
+        const progress = sampleCurve(t, curve);
+        value.textContent = done ? originalText : formatter.format(end * progress) + value.dataset.suffix;
+        if (!done) frame = requestAnimationFrame(tick);
+      }
+      tick(start);
+    }
+    function start() {
+      const duration = Number(card.dataset.duration) || 900;
+      const curve = (presets[card.dataset.easing] || presets['ease-out']).slice(1);
+      const easing = `cubic-bezier(${curve.join(',')})`;
+      if (card.dataset.effect !== 'native') {
+        const offsets = {
+          left: 'translateX(-28px)', right: 'translateX(28px)',
+          up: 'translateY(24px)', down: 'translateY(-24px)', zoom: 'scale(.9)'
+        };
+        const from = { opacity: 0 }, to = { opacity: 1 };
+        if (offsets[card.dataset.effect]) { from.transform = offsets[card.dataset.effect]; to.transform = 'none'; }
+        animations.push(card.animate([from, to], { duration, iterations, easing, fill: 'backwards' }));
+        card.dataset.started = '';
+        return;
+      }
+      card.querySelectorAll('[data-motion]').forEach(mark => {
+        const mode = mark.dataset.motion;
+        const scale = mark.dataset.axis === 'y' ? 'scaleY' : 'scaleX';
+        const frames = mode === 'bar'
+          ? [{ transform: `${scale}(0)` }, { transform: `${scale}(1)` }]
+          : mode === 'line'
+            ? [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }]
+            : [{ opacity: 0 }, { opacity: 1 }];
+        const fraction = Number(mark.dataset.ratio ?? 1);
+        if (fraction <= 0) return;
+        const keyframes = [{ ...frames[0], offset: 0, easing }, { ...frames[1], offset: fraction }];
+        if (fraction < 1) keyframes.push({ ...frames[1], offset: 1 });
+        animations.push(mark.animate(keyframes, { duration, iterations, fill: 'backwards' }));
+      });
+      if (value) startCounter(value, duration, curve);
+      card.dataset.started = '';
+    }
+    function play() {
+      stop();
+      delete card.dataset.started;
+      const delay = Number(card.dataset.delay) || 0;
+      if (delay > 0) timer = setTimeout(start, delay);
+      else start();
+    }
+
+    players.set(card, { play, stop });
+    if (onSlideEntry || card.dataset.trigger === 'load') { play(); return; }
+    const threshold = Number(card.dataset.threshold || 100) / 100;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(e => e.isIntersecting && e.intersectionRatio + 0.00001 >= threshold)) {
+        play();
+        observer.disconnect();
+      }
+    }, { threshold });
+    observers.push(observer);
+    observer.observe(card);
+  });
+
+  return {
+    replay(card) { players.get(card)?.play(); },
+    dispose() { observers.forEach(o => o.disconnect()); players.forEach(p => p.stop()); }
+  };
+}
+
+class DocumentBuilder {
+  constructor(parser) {
+    this.parser = parser;
+  }
+
+  buildFragmentHtml(sourceText) {
+    const result = this.parser.renderBlocks(sourceText);
+    const lines = sourceText.split('\n');
+    const template = document.createElement('template');
+    template.innerHTML = result.html;
+
+    const applyAnimation = (node, animation) => {
+      const native = node.matches('.chart-card,.stat-card');
+      if (!native) {
+        Object.assign(node.dataset, {
+          enabled: 'off', duration: '900', durationUnit: 'ms', durationValue: '900',
+          trigger: 'viewport', threshold: '100', delay: '0', repeat: '1', easing: 'ease-out'
+        });
+      }
+      node.dataset.effect = native ? 'native' : 'fade';
+      if (animation) Object.assign(node.dataset, animation);
+    };
+
+    for (const node of template.content.querySelectorAll('[data-start]')) {
+      const options = TextCodec.parseOptions(lines[node.dataset.styleStart] || '');
+      applyAnimation(node, TextCodec.decodeJsonMap(options.animation));
+    }
+
+    for (const owner of template.content.querySelectorAll('.grid-cards,.chart-card')) {
+      const options = TextCodec.parseOptions(lines[owner.dataset.styleStart] || '');
+      const styles = TextCodec.decodeJsonMap(options.children);
+      const applyChild = (node, key) => {
+        node.dataset.childKey = key;
+        node.dataset.originalText = node.textContent;
+        const props = styles[key];
+        applyAnimation(node, props?.animation);
+        if (!props) return;
+        if (props.removed) { node.remove(); return; }
+        if (typeof props.text === 'string') node.textContent = props.text;
+        for (const prop of ['font-size', 'margin', 'padding']) {
+          if (props[prop]) node.style.setProperty(prop, props[prop]);
+        }
+        if (props.align) {
+          node.style.textAlign = props.align;
+          if (node.matches('svg text')) {
+            node.setAttribute('text-anchor', ({ left: 'start', center: 'middle', right: 'end' })[props.align]);
+          }
+        }
+      };
+
+      if (owner.matches('.chart-card')) {
+        owner.querySelectorAll('.chart-title').forEach(node => applyChild(node, 'title'));
+        owner.querySelectorAll('svg text').forEach((node, i) => {
+          applyChild(node, `${owner.dataset.type === 'bar' ? 'axis' : owner.dataset.type}-${i}`);
+        });
+      } else {
+        Array.from(owner.children).forEach((cell, i) => {
+          Array.from(cell.children).forEach((node, j) => {
+            if (!node.hasAttribute('data-start')) applyChild(node, `cell-${i}-${j}`);
+          });
+        });
+      }
+    }
+
+    const h1List = Array.from(template.content.children).filter(node => node.matches('h1'));
+    for (const heading of h1List.slice(1)) {
+      heading.previousElementSibling?.classList.add('section-end');
+      const gap = document.createElement('div');
+      gap.className = 'section-gap';
+      gap.setAttribute('aria-hidden', 'true');
+      heading.before(gap);
+    }
+
+    return { html: template.innerHTML, headings: result.headings };
+  }
+}
+
+class DocumentExporter {
+  constructor(builder, getSourceText, getStyleLayers) {
+    this.builder = builder;
+    this.getSourceText = getSourceText;
+    this.getStyleLayers = getStyleLayers;
+  }
+
+  exportStyles() {
+    const layers = this.getStyleLayers();
+    return [
+      layers.baseCss,
+      layers.themeSheetCss,
+      layers.commonCss,
+      layers.imageSheetCss,
+      'body{height:auto;min-height:100vh;display:block;overflow:visible}.page{min-height:100vh;overflow:visible}.preview-stage{max-width:none;width:100%}.nav{position:static}'
+    ].join('\n');
+  }
+
+  indentHtmlFragment(html, depth) {
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    const containers = 'article,section,div,table,thead,tbody,tr,ul,ol,nav,svg,g';
+    const allowedLeaves = containers + ',h1,h2,h3,h4,h5,h6,p,hr,pre,blockquote,li,th,td,path,rect,circle,line,text,title';
+
+    const format = (node, level) => {
+      if (node.nodeType !== 1 || !node.matches(containers) || !node.children.length) return;
+      if (Array.from(node.childNodes).some(child => child.nodeType === 3 && child.textContent.trim())) return;
+      if (!Array.from(node.children).every(child => child.matches(allowedLeaves))) return;
+      const children = Array.from(node.children);
+      node.replaceChildren();
+      for (const child of children) {
+        format(child, level + 1);
+        node.append('\n' + '  '.repeat(level + 1), child);
+      }
+      node.append('\n' + '  '.repeat(level));
+    };
+
+    return Array.from(template.content.children, child => {
+      format(child, depth);
+      return '  '.repeat(depth) + child.outerHTML;
+    }).join('\n');
+  }
+
+  exportFragment() {
+    const { html, headings } = this.builder.buildFragmentHtml(this.getSourceText());
+    const template = document.createElement('template');
+    template.innerHTML = html;
+    const editorAttributes = [
+      'data-source', 'data-original-text', 'data-start', 'data-style-start',
+      'data-child-key', 'data-duration-unit', 'data-duration-value',
+      'data-direction', 'data-slice', 'data-type'
+    ];
+    template.content.querySelectorAll(editorAttributes.map(name => `[${name}]`).join(',')).forEach(node => {
+      editorAttributes.forEach(name => node.removeAttribute(name));
+    });
+    template.content.querySelectorAll('.chart-tools').forEach(node => node.remove());
+    return { template, headings };
+  }
+
+  standaloneHtml() {
+    const { template, headings } = this.exportFragment();
+    const nav = headings.map(h => `<a href="#${h.id}">${TextCodec.escapeHtml(h.label)}</a>`).join('');
+    const css = this.exportStyles();
+    const runtime = `(${mountAnimations.toString()})(document,${JSON.stringify(TWEEN_PRESETS)});`;
+    const tocScript = 'const toc=document.querySelector(".toc-card"),toggle=document.querySelector(".toc-toggle");toggle.addEventListener("click",()=>{const open=toc.classList.toggle("open");toggle.setAttribute("aria-expanded",String(open))});toc.querySelectorAll("a").forEach(link=>link.addEventListener("click",()=>{toc.classList.remove("open");toggle.setAttribute("aria-expanded","false")}));';
+    return `<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>보고서</title>
+    <style>
+${css}
+    </style>
+  </head>
+  <body>
+    <div class="preview-stage">
+      <div class="page">
+        <article class="article">
+${this.indentHtmlFragment(template.innerHTML, 5)}
+        </article>
+      </div>
+      <aside class="toc-card">
+        <div class="toc-title">목차</div>
+        <nav class="nav">
+${this.indentHtmlFragment(nav, 5)}
+        </nav>
+      </aside>
+    </div>
+    <button class="toc-toggle" type="button" aria-expanded="false" aria-label="목차 열기">☰ 목차</button>
+    <script>
+${tocScript}
+${runtime}
+    </scr${'ipt'}>
+  </body>
+</html>`;
+  }
+
+  static presentationPlayer(mount, presets) {
+    const slides = Array.from(document.querySelectorAll('.deck-slide'));
+    const previous = document.getElementById('previous'), next = document.getElementById('next');
+    const count = document.getElementById('slideCount');
+    let index = -1, animations;
+
+    function show(target) {
+      if (target < 0 || target >= slides.length || target === index) return;
+      animations?.dispose();
+      if (index >= 0) slides[index].hidden = true;
+      index = target;
+      const slide = slides[index];
+      slide.hidden = false;
+      slide.scrollTop = 0;
+      animations = mount(slide, presets, true);
+      count.textContent = `${index + 1} / ${slides.length}`;
+      previous.disabled = index === 0;
+      next.disabled = index === slides.length - 1;
+    }
+
+    previous.onclick = () => show(index - 1);
+    next.onclick = () => show(index + 1);
+    document.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (['Space', 'ArrowRight', 'ArrowLeft'].includes(event.code)) {
+        event.preventDefault();
+        if (!event.repeat) show(index + (event.code === 'ArrowLeft' || event.shiftKey ? -1 : 1));
+      }
+    });
+    show(0);
+  }
+
+  sectionPages() {
+    const { template } = this.exportFragment();
+    const pages = [];
+    for (const node of template.content.children) {
+      if (node.matches('.section-gap')) continue;
+      if (!pages.length || node.matches('h1')) pages.push([]);
+      pages.at(-1).push(node.outerHTML);
+    }
+    if (!pages.length) pages.push([]);
+    return pages;
+  }
+
+  slideDocument() {
+    const pages = this.sectionPages();
+    const slides = pages.map((nodes, index) => `<section class="deck-slide page"${index > 0 ? ' hidden' : ''}><article class="article">${nodes.join('\n')}</article></section>`).join('\n');
+    const styles = `${this.exportStyles()}
+body.deck{height:100dvh;min-height:0;display:flex;flex-direction:column;background-color:var(--page-background,var(--theme-page))}
+.deck .deck-slide{flex:1;min-height:0;overflow:auto;width:min(100%,1160px);max-width:none;margin:0 auto}
+.deck-slide .article{max-width:1000px;padding:clamp(24px,6vw,80px)}
+.deck footer{display:flex;justify-content:center;align-items:center;gap:16px;padding:10px;background:var(--theme-paper);color:var(--document-text,#34473a)}
+.deck button:disabled{opacity:.4}`;
+    const script = `(function ${DocumentExporter.presentationPlayer.toString()})(${mountAnimations.toString()},${JSON.stringify(TWEEN_PRESETS)});`;
+    return `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>보고서 슬라이드</title><style>${styles}</style><body class="deck">${slides}<footer><button id="previous">이전</button><span id="slideCount" aria-live="polite"></span><button id="next">다음</button></footer><scr${'ipt'}>${script}</scr${'ipt'}></body></html>`;
+  }
+
+  pdfDocument() {
+    const pages = this.sectionPages();
+    const sections = pages.map(nodes => `<section class="pdf-section"><article class="article">${nodes.join('\n')}</article></section>`).join('\n');
+    const styles = `${this.exportStyles()}
+body.pdf-document{display:block;height:auto;background:#fff}
+.pdf-section{box-sizing:border-box;min-height:297mm;width:210mm;margin:0 auto;background:var(--body-background,var(--theme-paper));break-after:page;page-break-after:always}
+.pdf-section:last-child{break-after:auto;page-break-after:auto}
+.pdf-section .article{box-sizing:border-box;width:100%;max-width:none;padding:18mm}
+.pdf-section [data-effect]{visibility:visible!important;opacity:1!important;transform:none!important}
+.pdf-section [data-motion]{visibility:visible!important;opacity:1!important;transform:none!important;stroke-dashoffset:0!important}
+@page{size:A4;margin:0}
+@media print{html,body.pdf-document{width:210mm;margin:0;padding:0;background:#fff}.pdf-section{margin:0;box-shadow:none;break-inside:auto}.pdf-section :is(.grid-item,.stat-card,.chart-card,table,figure){break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`;
+    return `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>보고서 PDF</title><style>${styles}</style><body class="pdf-document">${sections}</body></html>`;
+  }
+
+  static download(html, filename, type = 'text/html;charset=utf-8') {
+    const url = URL.createObjectURL(new Blob([html], { type }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+}
+
+/* ============================================================================
+ * 4. 상태 & 소스 조작기 (State & Source Mutation)
+ * ========================================================================== */
+class SourceMutator {
+  constructor(textarea) {
+    this.textarea = textarea;
+  }
+
+  get value() {
+    return this.textarea.value;
+  }
+
+  set value(next) {
+    this.textarea.value = next;
+  }
+
+  replaceBlock(raw, updated, startLine) {
+    const text = this.textarea.value;
+    const before = text.split('\n').slice(0, startLine).join('\n');
+    const from = text.indexOf(raw, before.length + (startLine ? 1 : 0));
+    if (from < 0) return false;
+    this.textarea.setRangeText(updated, from, from + raw.length, 'end');
+    return true;
+  }
+
+  moveRange(first, end, destination, onMoved) {
+    if (destination >= first && destination <= end) return;
+    const lines = this.textarea.value.split('\n');
+    const block = lines.splice(first, end - first);
+    const at = destination > end ? destination - block.length : destination;
+    if (at && lines[at - 1].trim() && block[0].trim()) block.unshift('');
+    if (at < lines.length && lines[at].trim() && block.at(-1).trim()) block.push('');
+    lines.splice(at, 0, ...block);
+    this.textarea.value = lines.join('\n');
+    onMoved?.();
+  }
+}
+
+class AppStore {
+  constructor() {
+    this.selectedElement = null;
+    this.selectedGrid = null;
+    this.selectedCounter = null;
+    this.lastDeletion = null;
+    this.expandedBranches = new Set();
+    this.activeAnimations = null;
+  }
+
+  clearSelection() {
+    this.selectedElement = null;
+    this.selectedGrid = null;
+    this.selectedCounter = null;
+  }
+
+  recordDeletion(beforeText, afterText) {
+    this.lastDeletion = { before: beforeText, after: afterText };
+  }
+
+  canUndoDeletion(currentText) {
+    return Boolean(this.lastDeletion && this.lastDeletion.after === currentText);
+  }
+
+  consumeDeletion(currentText) {
+    if (!this.canUndoDeletion(currentText)) return null;
+    const { before } = this.lastDeletion;
+    this.lastDeletion = null;
+    return before;
+  }
+
+  syncDeletionState(currentText) {
+    if (this.lastDeletion && this.lastDeletion.after !== currentText) {
+      this.lastDeletion = null;
+    }
+  }
+}
+
+class DocumentHistory {
+  constructor(limit = 100) {
+    this.limit = limit;
+    this.entries = [];
+    this.restoring = false;
+    this.typing = false;
+    this.lastTypingAt = 0;
+  }
+
+  markTyping() { this.typing = true; }
+
+  record(source, css, backgrounds = {}) {
+    if (this.restoring) return;
+    const snapshot = { source, css, backgrounds: { ...backgrounds } };
+    const last = this.entries.at(-1);
+    if (last?.source === source && last?.css === css && JSON.stringify(last.backgrounds) === JSON.stringify(snapshot.backgrounds)) { this.typing = false; return; }
+    const now = Date.now();
+    if (this.typing && this.lastTypingAt && now - this.lastTypingAt < 700 && this.entries.length > 1) this.entries[this.entries.length - 1] = snapshot;
+    else this.entries.push(snapshot);
+    this.lastTypingAt = this.typing ? now : 0;
+    this.typing = false;
+    if (this.entries.length > this.limit) this.entries.shift();
+  }
+
+  undo() {
+    if (this.entries.length < 2) return null;
+    this.entries.pop();
+    this.typing = false;
+    this.lastTypingAt = 0;
+    return this.entries.at(-1);
+  }
+}
+
+class BackgroundImageStore {
+  constructor(onChange) {
+    this.images = { page: '', paper: '' };
+    this.onChange = onChange;
+    this.dbPromise = this._openDb();
+  }
+
+  _openDb() {
+    return new Promise(resolve => {
+      try {
+        const request = indexedDB.open('markdown-builder-backgrounds', 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('images');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
+  async hydrate(slot, currentRevision) {
+    const db = await this.dbPromise;
+    if (!db) return;
+    const read = db.transaction('images').objectStore('images').get(slot);
+    read.onsuccess = () => {
+      if (!this.hydrationDisabled && currentRevision() === 0 && read.result) {
+        this.images[slot] = read.result;
+        this.onChange(slot);
+      }
+    };
+  }
+
+  async save(slot, url, isCurrentVersion, onStorageError) {
+    if (!isCurrentVersion()) return;
+    this.images[slot] = url;
+    this.onChange();
+    const db = await this.dbPromise;
+    if (!isCurrentVersion()) return;
+    if (!db) { onStorageError(); return; }
+    try {
+      const tx = db.transaction('images', 'readwrite');
+      const store = tx.objectStore('images');
+      if (url) store.put(url, slot); else store.delete(slot);
+      tx.onabort = onStorageError;
+    } catch {
+      onStorageError();
+    }
+  }
+}
+
+/* ============================================================================
+ * 5. UI 컨트롤러들 (Controllers)
+ * ========================================================================== */
+class ThemeController {
+  constructor({ onRender, onChange }) {
+    this.onRender = onRender;
+    this.onChange = onChange;
+    this.marker = '/* 문서 테마 */';
+    this.backgrounds = [
+      { id: 'page', key: '--page-background', fallback: 'var(--theme-page)', selector: '.page-scroll,body:has(>.preview-stage)' },
+      { id: 'paper', key: '--body-background', fallback: 'var(--theme-paper)', selector: '.page' }
+    ];
+
+    this.preset = document.getElementById('themePreset');
+    this.mainColor = document.getElementById('themeMain');
+    this.subColor = document.getElementById('themeSub');
+    this.typePreset = document.getElementById('typePreset');
+    this.fontFields = document.getElementById('fontFields');
+    this.bodyFont = document.getElementById('bodyFont');
+    this.headingFont = document.getElementById('headingFont');
+    this.bodyWeight = document.getElementById('bodyWeight');
+    this.headingWeight = document.getElementById('headingWeight');
+    this.bodyLineHeight = document.getElementById('bodyLineHeight');
+    this.sectionRule = document.getElementById('sectionRule');
+    this.sectionGap = document.getElementById('sectionGap');
+    this.cssEditor = document.getElementById('commonCss');
+
+    this.themeSheet = document.createElement('style');
+    this.customSheet = document.createElement('style');
+    this.imageSheet = document.createElement('style');
+    document.head.append(this.themeSheet, this.customSheet, this.imageSheet);
+
+    this.probe = document.createElement('span');
+    this.probe.hidden = true;
+    document.body.append(this.probe);
+    this.colorContext = document.createElement('canvas').getContext('2d');
+
+    this.savedTheme = THEME_PRESETS.forest;
+    let savedCss = '';
+    try {
+      const colors = JSON.parse(localStorage.getItem('markdownBuilderTheme'));
+      if (Array.isArray(colors) && colors.length === 2 && colors.every(c => /^#[0-9a-f]{6}$/i.test(c))) {
+        this.savedTheme = colors;
+      }
+      savedCss = localStorage.getItem('markdownBuilderCommonCss') || '';
+    } catch {}
+
+    this.defaults = {
+      ...this._fontVariables(FONT_SETS.normal),
+      '--font-body-family': FONT_FAMILIES.pretendard.stack,
+      '--font-heading-family': FONT_FAMILIES.pretendard.stack,
+      '--font-body-weight': '400',
+      '--font-heading-weight': '500',
+      '--font-line-height': '1.75',
+      '--main-color': this.savedTheme[0],
+      '--sub-color': this.savedTheme[1],
+      '--page-background': 'var(--theme-page)',
+      '--body-background': 'var(--theme-paper)',
+      '--section-rule': 'none',
+      '--section-gap': '48px'
+    };
+
+    this.fontInputs = this._buildFontInputs();
+    this._buildFontFamilyOptions();
+    this._mountThemeSheet();
+    this._initCssEditor(savedCss);
+    this._bindEvents();
+    this.applyCommonCss();
+
+    this.imageStore = new BackgroundImageStore(hydratedSlot => this._refreshImageSheet(hydratedSlot));
+    this._bindImageControls();
+  }
+
+  get themeSheetCss() { return this.themeSheet.textContent; }
+  get commonCssValue() { return this.cssEditor.value; }
+  get imageSheetCss() { return this.imageSheet.textContent; }
+  get paletteColors() { return { main: this.mainColor.value, sub: this.subColor.value }; }
+
+  _fontVariables(set) {
+    return Object.fromEntries(FONT_KEYS.map((key, i) => [key, `${set[i]}px`]));
+  }
+
+  _buildFontFamilyOptions() {
+    for (const select of [this.bodyFont, this.headingFont]) {
+      for (const [key, family] of Object.entries(FONT_FAMILIES)) {
+        select.add(new Option(family.label, key));
+      }
+      select.add(new Option('직접 입력', 'custom'));
+    }
+  }
+
+  _themeBlock(values) {
+    const entries = Object.entries(values).map(([k, v]) => `  ${k}: ${v};`).join('\n');
+    return `${this.marker}\n:root {\n${entries}\n}`;
+  }
+
+  _mountThemeSheet() {
+    this.themeSheet.textContent = `
+.article h1{font-size:clamp(calc(var(--font-h1,44px)*.73),4vw,var(--font-h1,44px))}
+.article,.toc-card,.toc-toggle{font-family:var(--font-body-family,"Pretendard","Apple SD Gothic Neo",sans-serif)}
+.article{font-weight:var(--font-body-weight,400);line-height:var(--font-line-height,1.75)}
+.article :is(h1,h2,h3,h4,h5,h6,.stat-value){font-family:var(--font-heading-family,"Pretendard","Apple SD Gothic Neo",sans-serif);font-weight:var(--font-heading-weight,500)}
+.article h2{font-size:var(--font-h2,28px)}
+.article h3{font-size:var(--font-h3,18px)}
+.article,.article :is(p,ul,ol,table,pre){font-size:var(--font-body,14px)}
+.article :is(.stat-label,figcaption){font-size:var(--font-caption,11px)}
+.article .chart-svg text{font-size:var(--chart-font,var(--font-caption,12px))}
+.article .chart-svg text{font-family:var(--font-body-family,"Pretendard","Apple SD Gothic Neo",sans-serif)}
+.article :is(h1,h2,h3,h4,h5,h6,a,th,.stat-value){color:var(--main-color)}
+.article blockquote,.article hr{border-color:var(--sub-color)}
+.article th,.article blockquote{background:color-mix(in srgb,var(--sub-color) 12%,white)}
+.article [data-motion="bar"]{fill:var(--sub-color)}
+.article path[data-motion="line"]{stroke:var(--main-color)}
+.article circle[data-motion="fade"]:has(title){fill:var(--sub-color)}
+.article g[data-motion="fade"]{stroke:var(--main-color)}
+.article g[data-motion="fade"] rect{fill:var(--sub-color)}
+.nav a.active,.toc-title{color:var(--main-color)}
+.toc-toggle{background:var(--main-color)}
+:root{--theme-page:color-mix(in srgb,var(--sub-color) 15%,white);--theme-paper:#fff}
+.page-scroll,body:has(>.preview-stage){background-color:var(--page-background,var(--theme-page))}
+.page{background-color:var(--body-background,var(--theme-paper))}
+.article,.article :is(p,li,blockquote,.stat-label),.nav a{color:var(--document-text,#536057)}
+.article :is(pre,blockquote,th),.nav a.active{background-color:var(--document-panel,#f4f6f2)}
+.article .stat-card,.toc-card{background-color:var(--theme-paper)}
+.article :is(.chart-card,.stat-card,.grid-item,td,th),.page,.toc-card{border-color:var(--document-line,#e0e5dd)}
+.article .chart-svg text{fill:var(--document-text,#657167)}
+.chart-gridline{stroke:var(--document-line,#e6ebe4)}
+.toc-toggle{color:var(--theme-paper)}`;
+  }
+
+  _initCssEditor(savedCss) {
+    this.cssEditor.value = savedCss.includes(this.marker)
+      ? savedCss
+      : `${this._themeBlock(this.defaults)}\n\n${savedCss}`;
+    this.cssEditor.value = this.cssEditor.value.replace(/\/\* 문서 테마 \*\/\s*:root\s*\{[^}]*\}/, block => {
+      const fontKeys = [...FONT_KEYS, '--font-body-family', '--font-heading-family', '--font-body-weight', '--font-heading-weight', '--font-line-height'];
+      const additions = fontKeys.filter(key => !block.includes(`${key}:`)).map(key => `  ${key}: ${this.defaults[key]};`);
+      return additions.length ? `${block.slice(0, -1)}${additions.join('\n')}\n}` : block;
+    });
+  }
+
+  _syncFontFamily(select, key, styles) {
+    const current = (styles.getPropertyValue(key).trim() || this.defaults[key]);
+    const normalize = value => value.replace(/\s+/g, '').replace(/'/g, '"');
+    select.value = Object.keys(FONT_FAMILIES).find(name => normalize(FONT_FAMILIES[name].stack) === normalize(current)) || 'custom';
+    const custom = document.getElementById(select.id + 'Custom');
+    custom.parentElement.hidden = select.value !== 'custom';
+    if (!custom.parentElement.hidden) custom.value = current;
+  }
+
+  _buildFontInputs() {
+    const labels = ['대제목', '중제목', '소제목', '본문', '캡션'];
+    return FONT_KEYS.map((key, index) => {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.min = '1';
+      input.step = 'any';
+      label.append(`${labels[index]} (px)`, input);
+      this.fontFields.append(label);
+      input.onchange = () => {
+        if (input.value && input.reportValidity()) {
+          this.setThemeValues({ '--font-mode': 'custom', [key]: `${input.value}px` });
+        } else {
+          this.applyCommonCss();
+        }
+      };
+      return input;
+    });
+  }
+
+  _pickerColor(key, fallback) {
+    this.probe.style.color = `var(${key}, ${fallback})`;
+    this.colorContext.fillStyle = getComputedStyle(this.probe).color;
+    this.colorContext.fillRect(0, 0, 1, 1);
+    return '#' + Array.from(this.colorContext.getImageData(0, 0, 1, 1).data.slice(0, 3), n => n.toString(16).padStart(2, '0')).join('');
+  }
+
+  setThemeValues(values) {
+    const rule = /\/\* 문서 테마 \*\/\s*:root\s*\{[^}]*\}/;
+    const current = this.cssEditor.value.match(rule)?.[0] || this._themeBlock(this.defaults);
+    let updated = current;
+    for (const [key, value] of Object.entries(values)) {
+      const prop = new RegExp(`(${key}\\s*:\\s*)[^;}]*`);
+      updated = prop.test(updated) ? updated.replace(prop, `$1${value}`) : updated.replace('}', `  ${key}: ${value};\n}`);
+    }
+    this.cssEditor.value = rule.test(this.cssEditor.value)
+      ? this.cssEditor.value.replace(rule, () => updated)
+      : `${updated}\n\n${this.cssEditor.value}`;
+    this.applyCommonCss();
+  }
+
+  applyCommonCss() {
+    this.customSheet.textContent = this.cssEditor.value;
+    const styles = getComputedStyle(document.documentElement);
+    this._syncFontFamily(this.bodyFont, '--font-body-family', styles);
+    this._syncFontFamily(this.headingFont, '--font-heading-family', styles);
+    this.bodyWeight.value = styles.getPropertyValue('--font-body-weight').trim() || '400';
+    this.headingWeight.value = styles.getPropertyValue('--font-heading-weight').trim() || '500';
+    this.bodyLineHeight.value = parseFloat(styles.getPropertyValue('--font-line-height')) || 1.75;
+    const sizes = FONT_KEYS.map(key => styles.getPropertyValue(key).trim() || this.defaults[key]);
+    const matchingSet = Object.keys(FONT_SETS).find(name => FONT_SETS[name].every((n, i) => sizes[i] === `${n}px`));
+    this.typePreset.value = styles.getPropertyValue('--font-mode').trim() === 'custom' ? 'custom' : (matchingSet || 'custom');
+    this.fontFields.hidden = this.typePreset.value !== 'custom';
+    if (!this.fontFields.hidden) {
+      this.fontInputs.forEach((input, i) => {
+        this.probe.style.fontSize = `var(${FONT_KEYS[i]},${this.defaults[FONT_KEYS[i]]})`;
+        input.value = parseFloat(getComputedStyle(this.probe).fontSize);
+      });
+    }
+
+    const rule = styles.getPropertyValue('--section-rule').trim();
+    this.sectionRule.value = ['solid', 'dotted'].includes(rule) ? rule : 'none';
+    const gap = styles.getPropertyValue('--section-gap').trim();
+    this.sectionGap.value = /^\d+(?:\.\d+)?px$/.test(gap) ? parseFloat(gap) : 48;
+
+    this.mainColor.value = this._pickerColor('--main-color', this.savedTheme[0]);
+    this.subColor.value = this._pickerColor('--sub-color', this.savedTheme[1]);
+    this.preset.value = Object.keys(THEME_PRESETS).find(
+      k => THEME_PRESETS[k][0] === this.mainColor.value && THEME_PRESETS[k][1] === this.subColor.value
+    ) || 'custom';
+
+    for (const { id, key, fallback } of this.backgrounds) {
+      const color = document.getElementById(`${id}Color`);
+      const block = this.cssEditor.value.split(this.marker)[1]?.split('}')[0] || '';
+      const value = block.match(new RegExp(`${key}\\s*:\\s*([^;}]+)`))?.[1].trim();
+      const auto = !value || value === fallback;
+      document.getElementById(`${id}Mode`).value = auto ? 'auto' : 'custom';
+      document.getElementById(`${id}Swatch`).hidden = auto;
+      color.value = this._pickerColor(key, fallback);
+    }
+
+    try { localStorage.setItem('markdownBuilderCommonCss', this.cssEditor.value); } catch {}
+    this.onChange?.();
+  }
+
+  _bindEvents() {
+    for (const [select, key] of [[this.bodyFont, '--font-body-family'], [this.headingFont, '--font-heading-family']]) {
+      const custom = document.getElementById(select.id + 'Custom');
+      select.onchange = () => {
+        if (select.value === 'custom') {
+          custom.parentElement.hidden = false;
+          custom.value = getComputedStyle(document.documentElement).getPropertyValue(key).trim() || this.defaults[key];
+          custom.focus();
+        } else {
+          this.setThemeValues({ [key]: FONT_FAMILIES[select.value].stack });
+        }
+      };
+      custom.onchange = () => {
+        const value = custom.value.trim().replace(/[;{}]/g, '');
+        if (value) {
+          const family = /[\s]/.test(value) && !/[,"']/.test(value) ? `"${value}"` : value;
+          this.setThemeValues({ [key]: family });
+        }
+      };
+    }
+    this.bodyWeight.onchange = () => this.setThemeValues({ '--font-body-weight': this.bodyWeight.value });
+    this.headingWeight.onchange = () => this.setThemeValues({ '--font-heading-weight': this.headingWeight.value });
+    this.bodyLineHeight.onchange = () => {
+      if (this.bodyLineHeight.value && this.bodyLineHeight.reportValidity()) {
+        this.setThemeValues({ '--font-line-height': this.bodyLineHeight.value });
+      }
+    };
+    this.typePreset.onchange = () => {
+      const name = this.typePreset.value;
+      if (name === 'custom') {
+        this.setThemeValues({ '--font-mode': 'custom' });
+        this.fontInputs[0].focus();
+      } else {
+        this.setThemeValues({ '--font-mode': 'preset', ...this._fontVariables(FONT_SETS[name]) });
+      }
+    };
+
+    this.sectionRule.onchange = () => this.setThemeValues({ '--section-rule': this.sectionRule.value });
+    this.sectionGap.onchange = () => {
+      if (this.sectionGap.value !== '' && this.sectionGap.reportValidity()) {
+        this.setThemeValues({ '--section-gap': `${this.sectionGap.value}px` });
+      } else {
+        this.applyCommonCss();
+      }
+    };
+
+    this.preset.onchange = () => {
+      const [main, sub] = THEME_PRESETS[this.preset.value];
+      const dark = this.preset.value === 'dark';
+      this.setThemeValues({
+        '--main-color': main,
+        '--sub-color': sub,
+        '--theme-page': dark ? '#14191c' : 'color-mix(in srgb,var(--sub-color) 15%,white)',
+        '--theme-paper': dark ? '#22292c' : '#ffffff',
+        '--document-text': dark ? '#d5dddf' : '#536057',
+        '--document-panel': dark ? '#303a3d' : '#f4f6f2',
+        '--document-line': dark ? '#475456' : '#e0e5dd'
+      });
+      this.onRender();
+    };
+
+    for (const [input, key] of [[this.mainColor, '--main-color'], [this.subColor, '--sub-color']]) {
+      input.oninput = () => { this.setThemeValues({ [key]: input.value }); this.onRender(); };
+    }
+
+    for (const { id, key, fallback } of this.backgrounds) {
+      const mode = document.getElementById(`${id}Mode`);
+      const color = document.getElementById(`${id}Color`);
+      mode.onchange = () => this.setThemeValues({ [key]: mode.value === 'auto' ? fallback : color.value });
+      color.oninput = () => this.setThemeValues({ [key]: color.value });
+    }
+
+    this.cssEditor.oninput = () => { this.applyCommonCss(); this.onRender(); };
+  }
+
+  _refreshImageSheet(hydratedSlot) {
+    const rules = [];
+    for (const { id, selector } of this.backgrounds) {
+      const url = this.imageStore.images[id];
+      document.getElementById(`${id}Remove`).hidden = !url;
+      if (url) {
+        rules.push(`${selector}{background-image:url("${url}");background-size:cover;background-position:center;background-repeat:no-repeat}`);
+      }
+    }
+    this.imageSheet.textContent = rules.join('\n');
+    this.onChange?.(hydratedSlot);
+  }
+
+  _bindImageControls() {
+    for (const { id } of this.backgrounds) {
+      const input = document.getElementById(`${id}Image`);
+      const notice = document.getElementById('imageNotice');
+      let revision = 0;
+      this.imageStore.hydrate(id, () => revision);
+
+      const handleUpdate = url => {
+        const version = ++revision;
+        notice.textContent = '';
+        this.imageStore.save(
+          id,
+          url,
+          () => version === revision,
+          () => { notice.textContent = '이번 문서에는 적용했지만 브라우저에 이미지를 저장하지 못했습니다.'; }
+        );
+      };
+
+      input.onchange = () => {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (!/^data:image\/(png|jpeg|webp|gif|avif);base64,[a-z0-9+/=]+$/i.test(reader.result)) {
+            notice.textContent = 'PNG, JPG, WebP, GIF 또는 AVIF 이미지를 선택해 주세요.';
+            return;
+          }
+          handleUpdate(reader.result);
+        };
+        reader.onerror = () => { notice.textContent = '이미지 파일을 읽지 못했습니다.'; };
+        reader.readAsDataURL(file);
+        input.value = '';
+      };
+
+      document.getElementById(`${id}Remove`).onclick = () => handleUpdate('');
+    }
+  }
+}
+
+class InspectorController {
+  constructor({ store, sourceMutator, parser, themeController, onRender, onSelectElement }) {
+    this.store = store;
+    this.mutator = sourceMutator;
+    this.parser = parser;
+    this.themeController = themeController;
+    this.onRender = onRender;
+    this.onSelectElement = onSelectElement;
+
+    this.chartTypeSelect = document.getElementById('chartType');
+    this.chartDataInput = document.getElementById('chartData');
+    this.barPaletteSelect = document.getElementById('barPalette');
+    this.gradientKeys = ['barStart', 'barEnd'];
+
+    for (const [key, type] of Object.entries(CHART_TYPES)) {
+      this.chartTypeSelect.add(new Option(type.name, key));
+    }
+    const easingSelect = document.getElementById('animationEasing');
+    for (const [key, [label]] of Object.entries(TWEEN_PRESETS)) {
+      easingSelect.add(new Option(label, key));
+    }
+
+    this._bindEvents();
+  }
+
+  _field(name) {
+    return document.getElementById(`animation${name}`);
+  }
+
+  clearPanels() {
+    document.getElementById('inspectorPrompt').hidden = false;
+    document.getElementById('inspectorPrompt').textContent = '요소를 선택하면 설정이 표시됩니다.';
+    ['gridControls', 'counterControls', 'chartControls', 'animationControls', 'headingControls', 'tableControls', 'styleControls']
+      .forEach(id => { document.getElementById(id).hidden = true; });
+  }
+
+  hidePanelsForSelection() {
+    document.getElementById('inspectorPrompt').hidden = true;
+    ['gridControls', 'counterControls', 'chartControls', 'animationControls', 'headingControls', 'tableControls', 'styleControls']
+      .forEach(id => { document.getElementById(id).hidden = true; });
+  }
+
+  populateForElement(element, { refresh = false } = {}) {
+    if (!refresh) this.hidePanelsForSelection();
+    if (element.classList.contains('grid-cards')) {
+      this._selectGrid(element);
+    } else if (element.classList.contains('stat-card')) {
+      this._selectCounter(element);
+    } else if (element.classList.contains('chart-card')) {
+      document.getElementById('chartControls').hidden = false;
+      const rawChart = decodeURIComponent(element.dataset.source);
+      const headerOptions = TextCodec.parseOptions(rawChart.split('\n')[0]);
+      this.chartTypeSelect.value = element.dataset.type;
+      document.getElementById('chartHint').textContent = CHART_TYPES[this.chartTypeSelect.value].hint;
+
+      const chartLines = rawChart.split('\n').slice(1);
+      if (chartLines.at(-1)?.trim() === ':::') chartLines.pop();
+      const csvText = chartLines.join('\n');
+      this.chartDataInput.value = csvText;
+      this.chartDataInput.setCustomValidity('');
+
+      const titleInput = document.getElementById('chartTitleInput');
+      if (titleInput) {
+        titleInput.value = headerOptions.title || '';
+        titleInput.onchange = () => {
+          const val = titleInput.value.trim();
+          this._updateChartInspector('title', val ? `"${val.replace(/"/g, '')}"` : '');
+        };
+      }
+
+      const parsedRows = TextCodec.parseCsv(csvText);
+      const cols = parsedRows[0] || [];
+      const xSelect = document.getElementById('chartXCol');
+      const ySelect = document.getElementById('chartYCol');
+      if (xSelect && ySelect) {
+        xSelect.replaceChildren();
+        ySelect.replaceChildren();
+        cols.forEach(col => {
+          xSelect.add(new Option(col, col));
+          ySelect.add(new Option(col, col));
+        });
+        const defaultY = cols.find((c, idx) => idx > 0 && parsedRows.slice(1).some(r => Number.isFinite(Number(String(r[idx] || '').replace(/,/g, ''))))) || cols[1] || cols[0] || '';
+        xSelect.value = cols.includes(headerOptions.x) ? headerOptions.x : (cols[0] || '');
+        ySelect.value = cols.includes(headerOptions.y) ? headerOptions.y : defaultY;
+        xSelect.onchange = () => this._updateChartInspector('x', `"${xSelect.value.replace(/"/g, '')}"`);
+        ySelect.onchange = () => this._updateChartInspector('y', `"${ySelect.value.replace(/"/g, '')}"`);
+      }
+
+      const heightScale = document.getElementById('chartHeightScale');
+      if (heightScale) {
+        heightScale.value = headerOptions.heightScale || '1';
+        heightScale.onchange = () => this._updateChartInspector('heightScale', heightScale.value);
+      }
+
+      const isLine = element.dataset.type === 'line';
+      const yMinInput = document.getElementById('chartYMin');
+      const yMaxInput = document.getElementById('chartYMax');
+      if (yMinInput && yMaxInput) {
+        yMinInput.parentElement.hidden = !isLine;
+        yMaxInput.parentElement.hidden = !isLine;
+        yMinInput.value = headerOptions.yMin ?? '';
+        yMaxInput.value = headerOptions.yMax ?? '';
+        yMinInput.onchange = () => {
+          const rawVal = yMinInput.value.trim();
+          this._updateChartInspector('yMin', rawVal === '' || !Number.isFinite(Number(rawVal)) ? '' : Number(rawVal));
+        };
+        yMaxInput.onchange = () => {
+          const rawVal = yMaxInput.value.trim();
+          this._updateChartInspector('yMax', rawVal === '' || !Number.isFinite(Number(rawVal)) ? '' : Number(rawVal));
+        };
+      }
+
+      const chartFontSize = document.getElementById('chartFontSize');
+      if (chartFontSize) {
+        chartFontSize.value = headerOptions.fontSize || '12';
+        chartFontSize.onchange = () => {
+          const val = Math.max(9, Math.min(26, Math.round(Number(chartFontSize.value) || 12)));
+          chartFontSize.value = val;
+          this._updateChartInspector('fontSize', val);
+        };
+      }
+
+      const gridLines = document.getElementById('chartGridLines');
+      if (gridLines) {
+        const supportsGrid = element.dataset.type !== 'pie';
+        gridLines.parentElement.hidden = !supportsGrid;
+        gridLines.value = headerOptions.gridLines === 'off' ? 'off' : 'on';
+        gridLines.onchange = () => this._updateChartInspector('gridLines', gridLines.value);
+      }
+
+      const showValues = document.getElementById('chartShowValues');
+      if (showValues) {
+        const defaultShow = element.dataset.type === 'line' ? 'off' : 'on';
+        showValues.value = headerOptions.showValues || defaultShow;
+        showValues.onchange = () => this._updateChartInspector('showValues', showValues.value);
+      }
+
+      this._renderChartColors(element);
+    } else if (!element.dataset.childKey && /^H[1-6]$/.test(element.tagName)) {
+      this.hidePanelsForSelection();
+      document.getElementById('headingControls').hidden = false;
+      document.getElementById('headingText').value = element.textContent.trim();
+    } else if (element.tagName === 'TABLE') {
+      this.hidePanelsForSelection();
+      document.getElementById('tableControls').hidden = false;
+      document.getElementById('tableData').value = decodeURIComponent(element.dataset.source).split('\n').slice(1, -1).join('\n');
+    }
+
+    this._renderAnimationControls(element.dataset);
+    this._showStyleControls(element);
+  }
+
+  _selectGrid(grid) {
+    this.hidePanelsForSelection();
+    this.store.selectedElement = grid;
+    this.store.selectedGrid = grid;
+    this.store.selectedCounter = null;
+    document.getElementById('gridControls').hidden = false;
+    document.getElementById('counterControls').hidden = true;
+    document.getElementById('inspectorCount').value = grid.dataset.count;
+    document.getElementById('inspectorDirection').value = grid.dataset.direction;
+    this._showStyleControls(grid);
+  }
+
+  _selectCounter(card) {
+    this.hidePanelsForSelection();
+    this.store.selectedElement = card;
+    this.store.selectedCounter = card;
+    this.store.selectedGrid = null;
+    document.getElementById('counterControls').hidden = false;
+    const header = decodeURIComponent(card.dataset.source).trimStart().slice(':::counter'.length).trim();
+    const settings = this.parser.counterSettings(header);
+    document.getElementById('counterValue').value = settings.number;
+    document.getElementById('counterLabel').value = settings.label;
+    this._renderAnimationControls(card.dataset);
+    this._showStyleControls(card);
+  }
+
+  _showStyleControls(element) {
+    const child = Boolean(element.dataset.childKey);
+    const svg = element.matches('svg text');
+    const isChart = element.classList.contains('chart-card');
+
+    document.getElementById('styleTitle').textContent = child
+      ? `${element.dataset.childKind} 스타일`
+      : isChart ? '차트 카드 스타일' : '스타일';
+
+    document.getElementById('childTextLabel').hidden = !child;
+    document.getElementById('childText').value = child ? element.textContent : '';
+
+    const alignLabel = document.getElementById('alignLabel');
+    const fontSizeLabel = document.getElementById('fontSizeLabel');
+    if (alignLabel) alignLabel.hidden = isChart;
+    if (fontSizeLabel) fontSizeLabel.hidden = isChart;
+
+    const cardBgLabel = document.getElementById('cardBgLabel');
+    const cardBorderLabel = document.getElementById('cardBorderLabel');
+    const cardRadiusLabel = document.getElementById('cardRadiusLabel');
+    if (cardBgLabel) cardBgLabel.hidden = !isChart;
+    if (cardBorderLabel) cardBorderLabel.hidden = !isChart;
+    if (cardRadiusLabel) cardRadiusLabel.hidden = !isChart;
+
+    if (isChart) {
+      const bgInput = document.getElementById('cardBgColor');
+      const borderInput = document.getElementById('cardBorderColor');
+      const radiusInput = document.getElementById('cardRadius');
+      if (bgInput) bgInput.value = element.style.backgroundColor ? this._rgbToHex(element.style.backgroundColor) : '#ffffff';
+      if (borderInput) borderInput.value = element.style.borderColor ? this._rgbToHex(element.style.borderColor) : '#e0e6dc';
+      if (radiusInput) radiusInput.value = element.style.borderRadius ? parseFloat(element.style.borderRadius) : '';
+    }
+
+    for (const [id, key] of [['elementMargin', 'margin'], ['elementPadding', 'padding']]) {
+      const input = document.getElementById(id);
+      input.value = element.style[key] ? parseFloat(element.style[key]) : '';
+      input.parentElement.hidden = svg;
+    }
+    document.getElementById('styleControls').hidden = false;
+    document.getElementById('elementAlign').value = ['left', 'center', 'right'].includes(element.style.textAlign)
+      ? element.style.textAlign
+      : 'left';
+    const size = Number.parseFloat(element.style.fontSize);
+    document.getElementById('elementFontSize').value = Number.isFinite(size) ? size : '';
+  }
+
+  _rgbToHex(color) {
+    if (!color) return '#ffffff';
+    if (color.startsWith('#')) return color.length === 7 ? color : '#ffffff';
+    const m = color.match(/\d+/g);
+    if (!m || m.length < 3) return '#ffffff';
+    return '#' + m.slice(0, 3).map(n => Number(n).toString(16).padStart(2, '0')).join('');
+  }
+
+  _renderAnimationControls(settings) {
+    const el = this.store.selectedElement;
+    if (!el) return;
+    document.getElementById('animationControls').hidden = false;
+    const enabled = settings.enabled !== 'off';
+    const native = el.matches('.chart-card,.stat-card');
+    this._field('Effect').options[0].hidden = !native;
+    this._field('Effect').value = settings.effect || (native ? 'native' : 'fade');
+    this._field('Enabled').value = enabled ? 'on' : 'off';
+    this._field('Repeat').value = settings.repeat || '1';
+    this._field('Delay').value = (Number(settings.delay) || 0) / 1000;
+    for (const name of ['Effect', 'Repeat', 'Duration', 'Delay', 'Easing', 'Trigger']) {
+      this._field(name).closest('label').hidden = !enabled;
+    }
+    this._field('Replay').hidden = !enabled;
+    const seconds = settings.durationUnit === 's';
+    const duration = this._field('Duration');
+    duration.min = seconds ? 0.2 : 200;
+    duration.max = seconds ? 4 : 4000;
+    duration.step = seconds ? 0.1 : 50;
+    duration.value = settings.durationValue;
+    this._field('DurationUnit').value = settings.durationUnit;
+    this._field('Easing').value = settings.easing;
+    this._field('Trigger').value = settings.trigger;
+    const threshold = this._field('Threshold');
+    threshold.value = settings.threshold;
+    threshold.closest('label').hidden = !enabled || settings.trigger !== 'viewport';
+  }
+
+  _updateChartSource(card, key, value) {
+    const start = Number(card.dataset.start);
+    const raw = decodeURIComponent(card.dataset.source);
+    const header = raw.split('\n')[0];
+    const regex = new RegExp(`(?:\\s|^)${key}=(?:"[^"]*"|'[^']*'|[^\\s]+)`);
+    let nextHeader;
+    if (value === '' || value === null || value === undefined) {
+      nextHeader = header.replace(regex, '');
+    } else {
+      nextHeader = regex.test(header) ? header.replace(regex, ` ${key}=${value}`) : `${header} ${key}=${value}`;
+    }
+    if (this.mutator.replaceBlock(raw, nextHeader + raw.slice(header.length), start)) {
+      this.onRender({ chartStart: start });
+    }
+  }
+
+  _updateChartInspector(key, value) {
+    if (this.store.selectedElement?.classList.contains('chart-card')) {
+      this._updateChartSource(this.store.selectedElement, key, value);
+    }
+  }
+
+  _renderChartColors(card) {
+    const type = card.dataset.type;
+    const options = TextCodec.parseOptions(decodeURIComponent(card.dataset.source).split('\n')[0]);
+    const panel = document.getElementById('chartColors');
+    panel.hidden = false;
+
+    const paletteColors = this.themeController.paletteColors;
+    const direction = document.getElementById('barDirection');
+    direction.parentElement.hidden = type !== 'bar';
+    direction.value = options.direction === 'vertical' ? 'vertical' : 'horizontal';
+    direction.onchange = () => this._updateChartInspector('direction', direction.value);
+
+    const barRadius = document.getElementById('barRadius');
+    barRadius.parentElement.hidden = type !== 'bar';
+    barRadius.value = options.barRadius ?? 3;
+    barRadius.onchange = () => this._updateChartInspector('barRadius', barRadius.value);
+
+    this.barPaletteSelect.parentElement.hidden = type !== 'bar';
+    this.barPaletteSelect.value = ['gradient', 'solid'].includes(options.palette) ? options.palette : 'theme';
+
+    const gradDefaults = { barStart: paletteColors.sub, barEnd: paletteColors.main };
+    for (const [key, fallback] of Object.entries(gradDefaults)) {
+      const input = document.getElementById(key);
+      input.parentElement.hidden = type !== 'bar' || this.barPaletteSelect.value !== 'gradient';
+      input.value = TextCodec.hexColor(options[key], fallback);
+    }
+
+    const lineSmooth = document.getElementById('lineSmooth');
+    lineSmooth.parentElement.hidden = type !== 'line';
+    lineSmooth.value = options.smooth === 'true' ? 'true' : 'false';
+    lineSmooth.onchange = () => this._updateChartInspector('smooth', lineSmooth.value);
+
+    const lineWidth = document.getElementById('lineWidth');
+    lineWidth.parentElement.hidden = type !== 'line';
+    lineWidth.value = options.lineWidth ?? 3;
+    lineWidth.onchange = () => this._updateChartInspector('lineWidth', lineWidth.value);
+
+    const pointRadius = document.getElementById('pointRadius');
+    pointRadius.parentElement.hidden = type !== 'line';
+    pointRadius.value = options.pointRadius ?? 4;
+    pointRadius.onchange = () => this._updateChartInspector('pointRadius', pointRadius.value);
+
+    const pieInner = document.getElementById('pieInnerRadius');
+    pieInner.parentElement.hidden = type !== 'pie';
+    pieInner.value = ['0.45', '0.62'].includes(options.innerRadius) ? options.innerRadius : '0';
+    pieInner.onchange = () => this._updateChartInspector('innerRadius', pieInner.value);
+
+    const pieCenterLabel = document.getElementById('pieCenterLabel');
+    pieCenterLabel.parentElement.hidden = type !== 'pie' || pieInner.value === '0';
+    pieCenterLabel.value = options.centerLabel || '';
+    pieCenterLabel.onchange = () => {
+      const val = pieCenterLabel.value.trim();
+      this._updateChartInspector('centerLabel', val ? `"${val.replace(/"/g, '')}"` : '');
+    };
+
+    const pieSliceLabel = document.getElementById('pieSliceLabel');
+    pieSliceLabel.parentElement.hidden = type !== 'pie';
+    pieSliceLabel.value = ['percent', 'value', 'name-percent', 'none'].includes(options.sliceLabel)
+      ? options.sliceLabel
+      : (options.showValues === 'off' ? 'none' : 'percent');
+    pieSliceLabel.onchange = () => this._updateChartInspector('sliceLabel', pieSliceLabel.value);
+
+    const pieStartAngle = document.getElementById('pieStartAngle');
+    pieStartAngle.parentElement.hidden = type !== 'pie';
+    pieStartAngle.value = ['-90', '0', '90', '180'].includes(options.startAngle) ? options.startAngle : '-90';
+    pieStartAngle.onchange = () => this._updateChartInspector('startAngle', pieStartAngle.value);
+
+    const pieGap = document.getElementById('pieGap');
+    pieGap.parentElement.hidden = type !== 'pie';
+    pieGap.value = options.pieGap ?? 2;
+    pieGap.onchange = () => this._updateChartInspector('pieGap', pieGap.value);
+
+    const pieLegendPos = document.getElementById('pieLegendPos');
+    pieLegendPos.parentElement.hidden = type !== 'pie';
+    pieLegendPos.value = ['right', 'bottom', 'none'].includes(options.legendPos) ? options.legendPos : 'right';
+    pieLegendPos.onchange = () => this._updateChartInspector('legendPos', pieLegendPos.value);
+
+    const pieAlign = document.getElementById('pieAlign');
+    pieAlign.parentElement.hidden = type !== 'pie';
+    pieAlign.value = options.align === 'left' ? 'left' : 'center';
+    pieAlign.onchange = () => this._updateChartInspector('align', pieAlign.value);
+
+    const piePaletteSelect = document.getElementById('piePalette');
+    piePaletteSelect.parentElement.hidden = type !== 'pie';
+    piePaletteSelect.value = Object.hasOwn(PIE_PALETTES, options.piePalette) ? options.piePalette : 'natural';
+    piePaletteSelect.onchange = () => {
+      const start = Number(card.dataset.start);
+      const raw = decodeURIComponent(card.dataset.source);
+      const header = raw.split('\n')[0];
+      let nextHeader = header.replace(/\s+slices=[^\s]+/, '');
+      const regex = /(?:\s|^)piePalette=[^\s]+/;
+      nextHeader = regex.test(nextHeader)
+        ? nextHeader.replace(regex, ` piePalette=${piePaletteSelect.value}`)
+        : `${nextHeader} piePalette=${piePaletteSelect.value}`;
+      if (this.mutator.replaceBlock(raw, nextHeader + raw.slice(header.length), start)) {
+        this.onRender({ chartStart: start });
+      }
+    };
+
+    const list = document.getElementById('sliceColors');
+    list.replaceChildren();
+    const colorFields = {
+      bar: this.barPaletteSelect.value === 'solid' ? [['barFill', '막대 색', paletteColors.sub]] : [],
+      line: [['lineColor', '라인 색', paletteColors.main], ['pointColor', '포인트 색', paletteColors.sub]],
+      box: [['boxColor', '박스 색', paletteColors.sub], ['whiskerColor', '수염·윤곽선', paletteColors.main]]
+    };
+
+    for (const [key, title, fallback] of colorFields[type] || []) {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'color';
+      input.value = TextCodec.hexColor(options[key], fallback);
+      input.onchange = () => this._updateChartInspector(key, input.value);
+      label.append(title, input);
+      list.append(label);
+    }
+
+    if (type !== 'pie') return;
+    const overrides = ChartDrawer.sliceOverrides(options);
+    for (const dot of card.querySelectorAll('[data-slice]')) {
+      const name = dot.dataset.slice;
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'color';
+      input.value = dot.getAttribute('fill');
+      input.onchange = () => {
+        overrides.set(name, input.value);
+        this._updateChartInspector('slices', encodeURIComponent(JSON.stringify([...overrides])));
+      };
+      label.append(name || '이름 없는 항목', input);
+      list.append(label);
+    }
+  }
+
+  _saveSelectedElementStyle(animationChange = false) {
+    const element = this.store.selectedElement;
+    if (!element) return;
+    const align = document.getElementById('elementAlign').value;
+    const rawSize = document.getElementById('elementFontSize').value.trim();
+    const size = rawSize === '' ? '' : String(Math.max(8, Math.min(96, Number(rawSize) || 16)));
+    const childKey = element.dataset.childKey;
+    const isChart = element.classList.contains('chart-card');
+    const owner = childKey ? element.parentElement.closest('[data-start]') : element;
+    const start = Number(owner.dataset.start);
+    const lines = this.mutator.value.split('\n');
+    const marker = owner.hasAttribute('data-style-start') ? Number(owner.dataset.styleStart) : -1;
+    const options = marker < 0 ? {} : TextCodec.parseOptions(lines[marker]);
+    const children = TextCodec.decodeJsonMap(options.children);
+    const props = childKey ? { ...children[childKey] } : options;
+
+    const styleUpdates = {
+      align: (!isChart && align !== 'left') ? align : '',
+      'font-size': (!isChart && size) ? `${size}px` : '',
+      margin: document.getElementById('elementMargin').value,
+      padding: document.getElementById('elementPadding').value
+    };
+
+    if (isChart) {
+      const bgEl = document.getElementById('cardBgColor');
+      const borderEl = document.getElementById('cardBorderColor');
+      const radiusEl = document.getElementById('cardRadius');
+      styleUpdates['background-color'] = (bgEl && bgEl.dataset.dirty === '1') ? bgEl.value : (props['background-color'] || '');
+      styleUpdates['border-color'] = (borderEl && borderEl.dataset.dirty === '1') ? borderEl.value : (props['border-color'] || '');
+      styleUpdates['border-radius'] = (radiusEl && radiusEl.value !== '') ? `${Math.max(0, Math.trunc(Number(radiusEl.value)))}px` : '';
+      if (bgEl) delete bgEl.dataset.dirty;
+      if (borderEl) delete borderEl.dataset.dirty;
+    }
+
+    for (const [key, value] of Object.entries(styleUpdates)) {
+      if (value === '') delete props[key];
+      else props[key] = ['margin', 'padding'].includes(key)
+        ? `${Math.trunc(key === 'padding' ? Math.max(0, Number(value)) : Number(value))}px`
+        : value;
+    }
+
+    if (animationChange === true) {
+      const settings = { effect: this._field('Effect').value };
+      if (!element.matches('.chart-card,.stat-card')) {
+        for (const name of ['Enabled', 'Trigger', 'Threshold', 'Repeat', 'Easing']) {
+          settings[name.toLowerCase()] = this._field(name).value;
+        }
+        settings.delay = Math.round(Number(this._field('Delay').value) * 1000);
+        settings.durationUnit = this._field('DurationUnit').value;
+        settings.durationValue = this._field('Duration').value;
+        settings.duration = Number(settings.durationValue) * (settings.durationUnit === 's' ? 1000 : 1);
+      }
+      props.animation = childKey ? settings : encodeURIComponent(JSON.stringify(settings));
+    }
+
+    if (childKey) {
+      const label = document.getElementById('childText').value;
+      if (label === element.dataset.originalText) delete props.text;
+      else props.text = label;
+      if (Object.keys(props).length) children[childKey] = props;
+      else delete children[childKey];
+      if (Object.keys(children).length) options.children = encodeURIComponent(JSON.stringify(children));
+      else delete options.children;
+    }
+
+    const tokens = Object.entries(options).map(([k, v]) => `${k}=${v}`);
+    const elementId = element.dataset.elementId;
+    lines.splice(marker < 0 ? start : marker, marker < 0 ? 0 : 1, ...(tokens.length ? [`:::style ${tokens.join(' ')}`] : []));
+    this.mutator.value = lines.join('\n');
+    this.onRender();
+    this.onSelectElement(elementId);
+  }
+
+  _saveCounterSettings() {
+    const card = this.store.selectedCounter;
+    if (!card) return;
+    const raw = decodeURIComponent(card.dataset.source);
+    const settings = this.parser.counterSettings(raw.replace(/^[ \t]*:::counter[ \t]*/, ''));
+    const number = document.getElementById('counterValue').value.trim();
+    const label = document.getElementById('counterLabel').value.trim();
+    const unit = this._field('DurationUnit').value;
+    const duration = Number(this._field('Duration').value) || (unit === 's' ? 0.9 : 900);
+    settings.easing = this._field('Easing').value;
+    settings.trigger = this._field('Trigger').value;
+    settings.threshold = this._field('Threshold').value;
+    const updated = `:::counter value="${number}" label="${label}" duration=${duration}${unit} easing=${settings.easing} trigger=${settings.trigger} threshold=${settings.threshold} delay=${Math.round(Number(this._field('Delay').value) * 1000)} enabled=${this._field('Enabled').value} repeat=${this._field('Repeat').value}`;
+    const lineStart = Number(card.dataset.start);
+    if (this.mutator.replaceBlock(raw, updated, lineStart)) {
+      this.onRender();
+      this.onSelectElement(null, { tag: '.stat-card', start: lineStart });
+    }
+  }
+
+  _changeGridSetting(key, value) {
+    const grid = this.store.selectedGrid;
+    if (!grid) return;
+    const raw = decodeURIComponent(grid.dataset.source);
+    const rows = raw.split('\n');
+    const options = TextCodec.parseOptions(rows[0]);
+    options[key] = value;
+    const count = Math.max(1, Math.min(6, Number(options.count) || 2));
+    const direction = options.direction === 'vertical' ? 'vertical' : 'horizontal';
+    const nextHeader = `:::grid count=${count} direction=${direction}`;
+    const body = rows.slice(1, -1);
+    const hasItems = body.some(line => /^[ \t]*:::item[ \t]*$/.test(line));
+    const counterLines = body.filter(line => /^[ \t]*:::counter[ \t]*/.test(line));
+
+    let content = '';
+    if (hasItems) {
+      const items = body.join('\n').split(/^[ \t]*:::item[ \t]*$/m).slice(1).map(item => item.trim());
+      while (items.length < count) items.push('');
+      content = items.map(item => `:::item\n${item}\n`).join('');
+    } else if (counterLines.length) {
+      content = counterLines.join('\n');
+      for (let idx = counterLines.length; idx < count; idx++) content += '\n:::counter  | ';
+    } else {
+      const items = body.join('\n').split(/^:::item\s*$/m).slice(1).map(item => item.trim());
+      while (items.length < count) items.push('');
+      content = items.map(item => `:::item\n${item}\n`).join('');
+    }
+
+    const lineStart = Number(grid.dataset.start);
+    if (this.mutator.replaceBlock(raw, `${nextHeader}\n${content}\n:::`, lineStart)) {
+      this.onRender();
+      this.onSelectElement(null, { tag: '.grid-cards', start: lineStart });
+    }
+  }
+
+  _saveAnimation(key, value) {
+    const el = this.store.selectedElement;
+    if (key === 'effect' || !el?.matches('.chart-card,.stat-card')) {
+      this._saveSelectedElementStyle(true);
+      return;
+    }
+    if (el.matches('.stat-card')) this._saveCounterSettings();
+    else this._updateChartInspector(key, value);
+  }
+
+  _bindEvents() {
+    this.chartDataInput.oninput = () => this.chartDataInput.setCustomValidity('');
+    document.getElementById('applyChartData').onclick = () => {
+      const card = this.store.selectedElement;
+      if (!card?.matches('.chart-card')) return;
+      const raw = decodeURIComponent(card.dataset.source);
+      const start = Number(card.dataset.start);
+      let header = raw.split('\n')[0];
+      const csv = this.chartDataInput.value.replace(/^\uFEFF/, '').trim();
+      const rows = TextCodec.parseCsv(csv);
+      const columns = rows[0] || [];
+      const options = TextCodec.parseOptions(header);
+
+      for (const colKey of ['x', 'y']) {
+        if (options[colKey] && !columns.includes(options[colKey])) {
+          header = header.replace(new RegExp(`\\s+${colKey}=(?:"[^"]*"|'[^']*'|\\S+)`), '');
+        }
+      }
+
+      let error = '';
+      if (csv.split('\n').some(line => line.trim() === ':::')) error = 'CSV에 블록 종료 표시(:::)만 있는 줄은 넣을 수 없습니다.';
+      else if (columns.length < 2 || rows.length < 2) error = '머리글 두 개 이상과 데이터 한 행 이상을 입력하세요.';
+      else if (rows.some(row => row.length !== columns.length)) error = '각 행의 열 개수를 머리글과 맞춰 주세요.';
+      else if (!this.parser.chartHtml({ raw, body: csv, options: TextCodec.parseOptions(header) }, start).startsWith('<section')) {
+        error = '값 열에 숫자를 입력하세요.';
+      }
+
+      this.chartDataInput.setCustomValidity(error);
+      if (!this.chartDataInput.reportValidity()) return;
+      if (this.mutator.replaceBlock(raw, `${header}\n${csv}\n:::`, start)) {
+        this.onRender();
+        this.onSelectElement(null, { tag: '.chart-card', start });
+      }
+    };
+
+    this.chartTypeSelect.onchange = () => this._updateChartInspector('type', this.chartTypeSelect.value);
+    this.barPaletteSelect.onchange = () => this._updateChartInspector('palette', this.barPaletteSelect.value);
+    for (const key of this.gradientKeys) {
+      const input = document.getElementById(key);
+      input.onchange = () => this._updateChartInspector(key, input.value);
+    }
+
+    this._field('Delay').onchange = () => {
+      const field = this._field('Delay');
+      if (field.reportValidity()) this._saveAnimation('delay', Math.round(Number(field.value) * 1000));
+    };
+    this._field('Duration').onchange = () => {
+      const field = this._field('Duration');
+      if (field.reportValidity() && field.value) {
+        this._saveAnimation('duration', field.value + this._field('DurationUnit').value);
+      }
+    };
+    this._field('DurationUnit').onchange = () => {
+      const unit = this._field('DurationUnit').value;
+      const value = Number(this.store.selectedElement.dataset.duration) / (unit === 's' ? 1000 : 1);
+      this._field('Duration').value = value;
+      this._saveAnimation('duration', value + unit);
+    };
+    for (const name of ['Enabled', 'Effect', 'Repeat', 'Easing', 'Trigger', 'Threshold']) {
+      this._field(name).onchange = e => this._saveAnimation(name.toLowerCase(), e.target.value);
+    }
+    this._field('Replay').onclick = () => this.store.activeAnimations?.replay(this.store.selectedElement);
+
+    document.getElementById('headingText').addEventListener('change', event => {
+      const heading = this.store.selectedElement;
+      if (!heading || !/^H[1-6]$/.test(heading.tagName)) return;
+      const lineIndex = Number(heading.dataset.start);
+      const lines = this.mutator.value.split('\n');
+      const match = lines[lineIndex]?.match(/^(#{1,6})\s+.*$/);
+      if (!match) return;
+      lines[lineIndex] = `${match[1]} ${event.target.value}`;
+      this.mutator.value = lines.join('\n');
+      this.onRender();
+      this.onSelectElement(null, { selector: `[data-start="${lineIndex}"][id]` });
+    });
+
+    document.getElementById('tableData').addEventListener('change', event => {
+      const table = this.store.selectedElement;
+      if (table?.tagName !== 'TABLE') return;
+      const raw = decodeURIComponent(table.dataset.source);
+      const start = Number(table.dataset.start);
+      if (this.mutator.replaceBlock(raw, `:::csv-table\n${event.target.value}\n:::`, start)) {
+        this.onRender();
+        this.onSelectElement(null, { tag: 'table', start });
+      }
+    });
+
+    for (const id of ['childText', 'elementMargin', 'elementPadding']) {
+      document.getElementById(id).onchange = () => this._saveSelectedElementStyle();
+    }
+    const cardBgEl = document.getElementById('cardBgColor');
+    const cardBorderEl = document.getElementById('cardBorderColor');
+    const cardRadiusEl = document.getElementById('cardRadius');
+    if (cardBgEl) cardBgEl.onchange = () => { cardBgEl.dataset.dirty = '1'; this._saveSelectedElementStyle(); };
+    if (cardBorderEl) cardBorderEl.onchange = () => { cardBorderEl.dataset.dirty = '1'; this._saveSelectedElementStyle(); };
+    if (cardRadiusEl) cardRadiusEl.onchange = () => this._saveSelectedElementStyle();
+
+    document.getElementById('elementAlign').addEventListener('change', () => this._saveSelectedElementStyle());
+    document.getElementById('elementFontSize').addEventListener('change', () => this._saveSelectedElementStyle());
+
+    for (const id of ['counterValue', 'counterLabel']) {
+      document.getElementById(id).onchange = () => this._saveCounterSettings();
+    }
+    document.getElementById('inspectorCount').addEventListener('change', e => this._changeGridSetting('count', e.target.value));
+    document.getElementById('inspectorDirection').addEventListener('change', e => this._changeGridSetting('direction', e.target.value));
+  }
+}
+
+class OutlineController {
+  constructor({ store, sourceMutator, preview, onRender, onSelectElement }) {
+    this.store = store;
+    this.mutator = sourceMutator;
+    this.preview = preview;
+    this.onRender = onRender;
+    this.onSelectElement = onSelectElement;
+    this.list = document.getElementById('elementList');
+    this.undoButton = document.getElementById('undoElement');
+    this.draggedItem = null;
+
+    this.undoButton.onclick = () => {
+      const restored = this.store.consumeDeletion(this.mutator.value);
+      if (restored === null) return;
+      this.mutator.value = restored;
+      this.onRender();
+    };
+  }
+
+  _labelRow(row, kind, name, child) {
+    const part = (className, text) => {
+      const span = document.createElement('span');
+      span.className = className;
+      span.textContent = text;
+      row.append(span);
+    };
+    if (child) part('tree-dot', '·');
+    const kindSpan = document.createElement('span');
+    kindSpan.className = 'tree-kind';
+    kindSpan.textContent = kind;
+    kindSpan.dataset.kind = kind;
+    row.append(kindSpan);
+    part('tree-name', name);
+    row.title = `${kind} ${name}`;
+  }
+
+  _removeElement(node) {
+    const before = this.mutator.value;
+    const lines = before.split('\n');
+    const key = node.dataset.childKey;
+
+    if (key) {
+      const owner = node.parentElement.closest('[data-start]');
+      const marker = owner.hasAttribute('data-style-start') ? Number(owner.dataset.styleStart) : -1;
+      const options = marker < 0 ? {} : TextCodec.parseOptions(lines[marker]);
+      const children = TextCodec.decodeJsonMap(options.children);
+      children[key] = { removed: true };
+      options.children = encodeURIComponent(JSON.stringify(children));
+      const directive = ':::style ' + Object.entries(options).map(([k, v]) => `${k}=${v}`).join(' ');
+      lines.splice(marker < 0 ? Number(owner.dataset.start) : marker, marker < 0 ? 0 : 1, directive);
+    } else {
+      const start = Number(node.dataset.start);
+      const first = node.hasAttribute('data-style-start') ? Number(node.dataset.styleStart) : start;
+      const raw = node.dataset.source ? decodeURIComponent(node.dataset.source) : lines[start];
+      let end = start + raw.split('\n').length;
+      if (node.matches('.stat-card') && !node.closest('.grid-item') && lines[end]?.trim() === ':::') end++;
+      lines.splice(first, end - first);
+    }
+
+    this.mutator.value = lines.join('\n');
+    this.store.recordDeletion(before, this.mutator.value);
+    this.onRender();
+  }
+
+  _removeButton(node, name) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'tree-remove';
+    button.textContent = '×';
+    button.title = `${name} 삭제`;
+    button.setAttribute('aria-label', button.title);
+    button.onclick = () => this._removeElement(node);
+    return button;
+  }
+
+  _enableMove(line, item) {
+    const handle = document.createElement('button');
+    handle.type = 'button';
+    handle.className = 'move-grip';
+    handle.textContent = '⠿';
+    handle.title = `${item.name} 이동 · 드래그 또는 ↑ ↓`;
+    handle.setAttribute('aria-label', handle.title);
+    handle.draggable = true;
+    line.prepend(handle);
+
+    handle.ondragstart = event => {
+      this.draggedItem = item;
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', item.name);
+    };
+    handle.ondragend = () => {
+      this.draggedItem = null;
+      this.list.querySelectorAll('[data-drop]').forEach(el => delete el.dataset.drop);
+    };
+    handle.onkeydown = event => {
+      if (!['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+      event.preventDefault();
+      const neighbor = item.neighbor(event.key === 'ArrowUp' ? -1 : 1);
+      if (neighbor !== undefined) {
+        this.mutator.moveRange(item.start, item.end, neighbor, () => this.store.expandedBranches.clear());
+        this.onRender();
+      }
+    };
+  }
+
+  _bindDropTarget(line, target) {
+    const destination = event => {
+      if (!this.draggedItem) return null;
+      const after = event.clientY >= line.getBoundingClientRect().top + line.offsetHeight / 2;
+      if (this.draggedItem.section && !target.section) return null;
+      if (!this.draggedItem.section && target.section) return { at: target.body, side: 'after' };
+      return { at: after ? target.end : target.start, side: after ? 'after' : 'before' };
+    };
+
+    line.ondragover = event => {
+      const dest = destination(event);
+      if (!dest) return;
+      event.preventDefault();
+      line.dataset.drop = dest.side;
+    };
+    line.ondragleave = () => delete line.dataset.drop;
+    line.ondrop = event => {
+      delete line.dataset.drop;
+      const dest = destination(event);
+      if (!dest) return;
+      event.preventDefault();
+      this.mutator.moveRange(this.draggedItem.start, this.draggedItem.end, dest.at, () => this.store.expandedBranches.clear());
+      this.draggedItem = null;
+      this.onRender();
+    };
+  }
+
+  populate() {
+    this.store.syncDeletionState(this.mutator.value);
+    this.undoButton.hidden = !this.store.canUndoDeletion(this.mutator.value);
+    this.list.replaceChildren();
+
+    const selector = '[data-start]';
+    const addNode = (element, parent, path) => {
+      const grid = element.matches('.grid-cards');
+      const card = element.matches('.stat-card');
+      const chart = element.matches('.chart-card');
+      const type = grid ? '그리드'
+        : card ? '카운터'
+        : chart ? '차트'
+        : element.matches('table') ? '표'
+        : ({ P: '본문', UL: '목록', PRE: '코드', BLOCKQUOTE: '인용', HR: '구분선' }[element.tagName] || '제목');
+      const label = grid ? `${element.dataset.count}칸`
+        : card ? `${element.querySelector('.stat-value').textContent} · ${element.querySelector('.stat-label').textContent}`
+        : chart ? (element.querySelector('.chart-title')?.textContent || CHART_TYPES[element.dataset.type].name)
+        : element.matches('table') ? 'CSV 표'
+        : (element.textContent || element.querySelector('img')?.alt || type);
+
+      element.dataset.elementId = path;
+      const line = document.createElement('div');
+      line.className = 'tree-line';
+      const row = document.createElement('button');
+      row.className = 'element-row';
+      row.dataset.elementId = path;
+      this._labelRow(row, parent.classList.contains('outline-section') ? '섹션' : type, label, !parent.classList.contains('outline-section'));
+      row.onclick = () => this.onSelectElement(element);
+      line.append(row, this._removeButton(element, label));
+      parent.append(line);
+
+      if (!grid && !chart) return line;
+      const children = document.createElement('div');
+      children.className = 'tree-children';
+      const toggle = document.createElement('button');
+      toggle.className = 'tree-toggle';
+      const disclose = open => {
+        children.hidden = !open;
+        toggle.textContent = open ? '▾' : '▸';
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', `${type} 하위 항목 ${open ? '접기' : '펼치기'}`);
+        if (open) this.store.expandedBranches.add(path);
+        else this.store.expandedBranches.delete(path);
+      };
+      toggle.onclick = () => disclose(children.hidden);
+      line.prepend(toggle);
+      parent.append(children);
+      disclose(this.store.expandedBranches.has(path));
+
+      const addText = node => {
+        const name = node.textContent.trim() || node.querySelector('img')?.alt || '빈 항목';
+        const entry = document.createElement('button');
+        entry.className = 'element-row';
+        let kind = '텍스트';
+        if (node.matches('.chart-title,h1,h2,h3,h4,h5,h6')) kind = '제목';
+        else if (node.matches('.chart-value')) kind = '수치';
+        else if (node.matches('svg text')) kind = '라벨';
+        else if (node.matches('ul,ol')) kind = '목록';
+        else if (node.matches('blockquote')) kind = '인용';
+        else if (node.matches('pre')) kind = '코드';
+        else if (node.querySelector('img')) kind = '이미지';
+        this._labelRow(entry, kind, name, true);
+        node.dataset.elementId = `${path}-${node.dataset.childKey}`;
+        node.dataset.childKind = kind;
+        entry.dataset.elementId = node.dataset.elementId;
+        entry.onclick = () => this.onSelectElement(node);
+        node.onclick = event => { event.stopPropagation(); this.onSelectElement(node); };
+        const childLine = document.createElement('div');
+        childLine.className = 'tree-line';
+        childLine.append(entry, this._removeButton(node, name));
+        children.append(childLine);
+      };
+
+      if (chart) {
+        element.querySelectorAll('.chart-title,.chart-svg text').forEach(addText);
+        return line;
+      }
+      Array.from(element.children).forEach((cell, index) => {
+        Array.from(cell.children).forEach((child, i) => {
+          if (child.matches(selector)) addNode(child, children, `${path}-${index}-${i}`);
+          else addText(child);
+        });
+      });
+      return line;
+    };
+
+    const roots = Array.from(this.preview.querySelectorAll(selector)).filter(el => !el.parentElement.closest(selector));
+    const starts = roots.map(el => Number(el.dataset.styleStart ?? el.dataset.start));
+    const eof = this.mutator.value.split('\n').length;
+    const sections = [];
+    let group;
+    roots.forEach((el, i) => {
+      if (!group || el.matches('h1')) {
+        group = { heading: el.matches('h1'), first: i, items: [] };
+        sections.push(group);
+      }
+      group.items.push(i);
+    });
+
+    sections.forEach((section, si) => {
+      const container = document.createElement('div');
+      container.className = 'outline-section';
+      this.list.append(container);
+      const header = section.heading
+        ? addNode(roots[section.first], container, String(section.first))
+        : document.createElement('div');
+      header.className = 'outline-heading tree-line';
+      const toggle = document.createElement('button');
+      toggle.className = section.heading ? 'section-toggle tree-toggle' : 'section-toggle';
+      const caption = section.heading ? `섹션 · ${roots[section.first].textContent}` : '시작 부분';
+      const contents = document.createElement('div');
+      contents.className = 'outline-contents';
+      const disclose = open => {
+        contents.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.textContent = (open ? '▾' : '▸') + (section.heading ? '' : `  ${caption}`);
+        toggle.setAttribute('aria-label', `${caption} ${open ? '접기' : '펼치기'}`);
+      };
+      disclose(true);
+      toggle.onclick = () => disclose(contents.hidden);
+      header.prepend(toggle);
+      container.append(header, contents);
+
+      const sectionItem = {
+        section: section.heading,
+        start: starts[section.first],
+        body: starts[section.first + (section.heading ? 1 : 0)] ?? eof,
+        end: starts[sections[si + 1]?.first] ?? eof,
+        name: '섹션',
+        neighbor(step) {
+          if (!sections[si + step]?.heading) return undefined;
+          return step < 0 ? starts[sections[si - 1].first] : (starts[sections[si + 2]?.first] ?? eof);
+        }
+      };
+      if (section.heading) this._enableMove(header, sectionItem);
+      this._bindDropTarget(header, section.heading ? sectionItem : { ...sectionItem, end: sectionItem.start });
+
+      section.items.forEach(i => {
+        if (section.heading && i === section.first) return;
+        const line = addNode(roots[i], contents, String(i));
+        const item = {
+          section: false,
+          start: starts[i],
+          end: starts[i + 1] ?? eof,
+          name: '요소',
+          neighbor(step) {
+            if (!roots[i + step]) return undefined;
+            return step < 0 ? starts[i - 1] : (starts[i + 2] ?? eof);
+          }
+        };
+        this._enableMove(line, item);
+        this._bindDropTarget(line, item);
+      });
+    });
+
+    if (!roots.length) this.list.textContent = '문서에 블록이 없습니다.';
+  }
+}
+
+class EditorController {
+  constructor({ sourceTextarea, editorWrap, menu, statusEl, onRender, onSelectGrid }) {
+    this.source = sourceTextarea;
+    this.editorWrap = editorWrap;
+    this.menu = menu;
+    this.statusEl = statusEl;
+    this.onRender = onRender;
+    this.onSelectGrid = onSelectGrid;
+    this.blocks = [['grid', '그리드'], ['counter', '카운터'], ['csv-table', 'CSV 표'], ['chart', '차트']];
+    this._bindEvents();
+  }
+
+  _slashQuery() {
+    const before = this.source.value.slice(0, this.source.selectionStart);
+    const match = /(?:^|\n)\/([a-z-]*)$/.exec(before);
+    return match ? { name: match[1], start: this.source.selectionStart - match[0].length + match[0].indexOf('/') } : null;
+  }
+
+  refreshMenu() {
+    const query = this._slashQuery();
+    if (!query) { this.menu.classList.remove('open'); return; }
+    const matches = this.blocks.filter(([name]) => name.startsWith(query.name));
+    this.menu.innerHTML = matches
+      .map(([name, label]) => `<button type="button" role="menuitem" data-command="${name}">/${name} ${label}</button>`)
+      .join('');
+    this.menu.classList.toggle('open', matches.length > 0);
+  }
+
+  _insertAtSlash(text) {
+    const query = this._slashQuery();
+    if (!query) return;
+    this.source.setRangeText(text, query.start, this.source.selectionStart, 'end');
+    this.menu.classList.remove('open');
+    this.source.focus();
+    this.onRender();
+  }
+
+  _chooseCommand(name) {
+    if (name === 'grid') {
+      const query = this._slashQuery();
+      if (!query) return;
+      const lineStart = this.source.value.slice(0, query.start).split('\n').length - 1;
+      const before = this.source.value.slice(0, query.start);
+      const after = this.source.value.slice(this.source.selectionStart);
+      const prefix = before && !before.endsWith('\n') ? '\n' : '';
+      const suffix = after && !after.startsWith('\n') ? '\n' : '';
+      const block = ':::grid count=2 direction=horizontal\n:::item\n\n:::item\n\n:::\n';
+      this.source.setRangeText(prefix + block + suffix, query.start, this.source.selectionStart, 'end');
+      this.menu.classList.remove('open');
+      this.onRender();
+      this.onSelectGrid(lineStart);
+      this.source.focus();
+      return;
+    }
+    if (name === 'counter') this._insertAtSlash(':::counter 41분 | 설명\n:::\n');
+    else if (name === 'csv-table') this._insertAtSlash(':::csv-table\n항목,값\n예시,100\n:::\n');
+    else if (name === 'chart') this._insertAtSlash(':::chart type=bar duration=900 easing=ease-out trigger=viewport\n항목,값\n예시,100\n:::\n');
+  }
+
+  _bindEvents() {
+    this.menu.addEventListener('click', event => {
+      const button = event.target.closest('[data-command]');
+      if (button) this._chooseCommand(button.dataset.command);
+    });
+
+    this.source.addEventListener('input', () => { this.onRender(); this.refreshMenu(); });
+
+    this.source.addEventListener('keydown', event => {
+      if (event.key === 'Escape') this.menu.classList.remove('open');
+      if (event.key === '/' && this.source.value.slice(0, this.source.selectionStart).split('\n').at(-1).trim() === '') {
+        this.menu.style.left = '14px';
+        this.menu.style.top = '14px';
+        setTimeout(() => this.refreshMenu(), 0);
+      }
+      if (event.key === 'Enter' && this.menu.classList.contains('open')) {
+        event.preventDefault();
+        const query = this._slashQuery();
+        const chosen = this.blocks.find(([name]) => name === query?.name)
+          || this.blocks.find(([name]) => name.startsWith(query?.name || ''));
+        if (chosen) this._chooseCommand(chosen[0]);
+      }
+    });
+
+    this.menu.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        this.menu.querySelector('[data-command]')?.click();
+      }
+    });
+
+    document.addEventListener('click', event => {
+      if (!this.menu.contains(event.target)) this.menu.classList.remove('open');
+    });
+
+    this.source.addEventListener('paste', async event => {
+      const image = [...event.clipboardData.items].find(item => item.type.startsWith('image/'));
+      if (!image) return;
+      event.preventDefault();
+      const file = image.getAsFile();
+      if (!file) return;
+      const dataUrl = await new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.readAsDataURL(file);
+      });
+      const start = this.source.selectionStart, end = this.source.selectionEnd;
+      const prefix = start && this.source.value[start - 1] !== '\n' ? '\n' : '';
+      this.source.setRangeText(`${prefix}![첨부 이미지](${dataUrl})\n`, start, end, 'end');
+      this.onRender();
+    });
+
+    this.editorWrap.addEventListener('dragover', event => {
+      if (event.dataTransfer.types.includes('Files')) {
+        event.preventDefault();
+        this.editorWrap.classList.add('dragover');
+      }
+    });
+    this.editorWrap.addEventListener('dragleave', () => this.editorWrap.classList.remove('dragover'));
+    this.editorWrap.addEventListener('drop', async event => {
+      const file = [...event.dataTransfer.files].find(f => f.name.toLowerCase().endsWith('.csv') || f.type === 'text/csv');
+      if (!file) return;
+      event.preventDefault();
+      this.editorWrap.classList.remove('dragover');
+      const rows = TextCodec.parseCsv((await file.text()).replace(/^\uFEFF/, ''));
+      if (rows.length < 2) {
+        this.statusEl.textContent = 'CSV에 머리글과 데이터가 있는지 확인해 주세요.';
+        return;
+      }
+      const headers = rows[0];
+      const yi = headers.findIndex((_, i) => rows.slice(1).some(r => r[i] !== '' && Number.isFinite(Number(String(r[i]).replace(/,/g, '')))));
+      if (yi < 0) {
+        this.statusEl.textContent = '숫자로 된 데이터 열을 찾지 못했어요.';
+        return;
+      }
+      const xi = headers.findIndex((_, i) => i !== yi);
+      const quote = v => `"${String(v).replace(/"/g, '""')}"`;
+      const block = `:::chart type=bar x=${quote(headers[xi < 0 ? 0 : xi])} y=${quote(headers[yi])} duration=900 easing=ease-out trigger=viewport\n${rows.map(r => r.map(quote).join(',')).join('\n')}\n:::\n`;
+      const start = this.source.selectionStart, end = this.source.selectionEnd;
+      const prefix = start && this.source.value[start - 1] !== '\n' ? '\n\n' : '';
+      this.source.setRangeText(prefix + block, start, end, 'end');
+      this.statusEl.textContent = 'CSV를 차트로 넣었어요. 캔버스에서 차트를 선택해 속성 편집에서 설정하세요.';
+      this.source.focus();
+      this.onRender();
+    });
+  }
+}
+
+/* ============================================================================
+ * 6. 워크스페이스 오케스트레이터 (Application Coordinator)
+ * ========================================================================== */
+class BuilderApp {
+  constructor() {
+    this.views = ['canvas', 'markdown', 'css', 'html'];
+    this.preview = document.getElementById('preview');
+    this.pageScroll = document.getElementById('pageScroll');
+    this.sourceTextarea = document.getElementById('source');
+
+    this.store = new AppStore();
+    this.history = new DocumentHistory();
+    this.projectHandle = null;
+    this.projectRevision = 0;
+    this.openRequest = 0;
+    this.draftKey = 'markdownBuilderDraft';
+    this.savedDocument = null;
+    this.mutator = new SourceMutator(this.sourceTextarea);
+    this.parser = new MarkdownParser(CHART_TYPES);
+    this.builder = new DocumentBuilder(this.parser);
+
+    this.themeController = new ThemeController({
+      onRender: () => this.render(),
+      onChange: hydratedSlot => {
+        if (hydratedSlot && this.savedDocument) {
+          this.savedDocument.backgrounds[hydratedSlot] = this.themeController.imageStore.images[hydratedSlot];
+        }
+        this.recordHistory();
+      }
+    });
+    for (const field of [this.sourceTextarea, document.getElementById('commonCss')]) {
+      field.addEventListener('input', () => this.history.markTyping(), true);
+    }
+    this.exporter = new DocumentExporter(
+      this.builder,
+      () => this.mutator.value,
+      () => ({
+        baseCss: document.querySelector('style').textContent,
+        themeSheetCss: this.themeController.themeSheetCss,
+        commonCss: this.themeController.commonCssValue,
+        imageSheetCss: this.themeController.imageSheetCss
+      })
+    );
+
+    this.inspector = new InspectorController({
+      store: this.store,
+      sourceMutator: this.mutator,
+      parser: this.parser,
+      themeController: this.themeController,
+      onRender: opts => this.render(opts),
+      onSelectElement: (idOrNull, match) => this.reselectAfterMutation(idOrNull, match)
+    });
+
+    this.outline = new OutlineController({
+      store: this.store,
+      sourceMutator: this.mutator,
+      preview: this.preview,
+      onRender: opts => this.render(opts),
+      onSelectElement: el => this.selectElement(el)
+    });
+
+    this.editor = new EditorController({
+      sourceTextarea: this.sourceTextarea,
+      editorWrap: document.getElementById('editorWrap'),
+      menu: document.getElementById('slashMenu'),
+      statusEl: document.getElementById('status'),
+      onRender: opts => this.render(opts),
+      onSelectGrid: lineStart => {
+        const grid = this.preview.querySelector(`.grid-cards[data-start="${lineStart}"]`);
+        if (grid) this.selectElement(grid);
+      }
+    });
+
+    this._bindShellEvents();
+    this.mutator.value = INITIAL_MARKDOWN;
+    this.savedDocument = this.projectDocument();
+    try {
+      const rawDraft = localStorage.getItem(this.draftKey);
+      if (rawDraft) {
+        const draft = this.parseProject(rawDraft);
+        this.builder.buildFragmentHtml(draft.markdown);
+        this.savedDocument = null;
+        this.applyProjectDocument(draft);
+        document.getElementById('status').textContent = '미저장 초안을 복구했습니다.';
+      }
+    } catch {}
+    this.render();
+    window.addEventListener('beforeunload', event => {
+      if (!this.hasUnsavedChanges()) return;
+      event.preventDefault();
+      event.returnValue = '';
+    });
+  }
+
+  clearSelection() {
+    this.preview.querySelectorAll('.selected,.selected-element').forEach(node => node.classList.remove('selected', 'selected-element'));
+    document.querySelectorAll('.element-row[aria-current="true"]').forEach(row => row.removeAttribute('aria-current'));
+    this.inspector.clearPanels();
+    this.store.clearSelection();
+  }
+
+  selectElement(element, { refresh = false } = {}) {
+    if (!element) return;
+    this.store.selectedElement = element;
+    const activeRow = document.querySelector(`.element-row[data-element-id="${element.dataset.elementId}"]`);
+    const sectionContents = activeRow?.closest('.outline-contents');
+    if (sectionContents?.hidden) sectionContents.previousElementSibling.querySelector('.section-toggle').click();
+    for (let group = activeRow?.closest('.tree-children'); group; group = group.parentElement.closest('.tree-children')) {
+      if (group.hidden) group.previousElementSibling.querySelector('.tree-toggle').click();
+    }
+
+    this.preview.querySelectorAll('.selected-element').forEach(item => item.classList.remove('selected-element'));
+    element.classList.add('selected-element');
+    document.querySelectorAll('.element-row').forEach(row => {
+      row.setAttribute('aria-current', String(row.dataset.elementId === element.dataset.elementId));
+    });
+    this.store.selectedGrid = null;
+    this.store.selectedCounter = null;
+    this.preview.querySelectorAll('.selected').forEach(item => item.classList.remove('selected'));
+
+    this.inspector.populateForElement(element, { refresh });
+    if (refresh) return;
+    this.setView('canvas');
+    element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  reselectAfterMutation(elementId, match) {
+    let target = null;
+    if (elementId) {
+      target = this.preview.querySelector(`[data-element-id="${elementId}"]`);
+    } else if (match?.selector) {
+      target = this.preview.querySelector(match.selector);
+    } else if (match?.tag) {
+      target = [...this.preview.querySelectorAll(match.tag)].find(el => Number(el.dataset.start) === match.start);
+    }
+    if (target) this.selectElement(target);
+  }
+
+  render({ chartStart, fragment } = {}) {
+    if (chartStart === undefined) this.clearSelection();
+    const { html } = fragment ?? this.builder.buildFragmentHtml(this.mutator.value);
+    this.preview.innerHTML = html;
+    this.outline.populate();
+    this.preview.querySelectorAll('[data-start]').forEach(element => {
+      element.addEventListener('click', event => {
+        event.stopPropagation();
+        this.selectElement(element);
+      });
+    });
+
+    if (chartStart !== undefined) {
+      const chart = this.preview.querySelector(`.chart-card[data-start="${chartStart}"]`);
+      if (chart) this.selectElement(chart, { refresh: true });
+      else this.clearSelection();
+    }
+
+    this.store.activeAnimations?.dispose();
+    this.store.activeAnimations = mountAnimations(this.preview, TWEEN_PRESETS);
+    this.recordHistory();
+  }
+
+  recordHistory() {
+    if (!this.themeController || this.history.restoring || !this.themeController.imageStore) return;
+    this.history.record(this.mutator.value, this.themeController.commonCssValue, this.themeController.imageStore.images);
+    this.storeDraft();
+  }
+
+  restoreSnapshot(snapshot) {
+    if (!snapshot) return;
+    this.history.restoring = true;
+    try {
+      this.mutator.value = snapshot.source;
+      this.themeController.cssEditor.value = snapshot.css;
+      this.themeController.applyCommonCss();
+      Object.assign(this.themeController.imageStore.images, snapshot.backgrounds);
+      this.themeController._refreshImageSheet();
+      this.render();
+    } finally { this.history.restoring = false; }
+    this.storeDraft();
+  }
+
+  projectDocument() {
+    return {
+      format: 'markdown-page-builder', version: 1,
+      markdown: this.mutator.value,
+      css: this.themeController.commonCssValue,
+      backgrounds: { ...this.themeController.imageStore.images }
+    };
+  }
+
+  hasUnsavedChanges(current = this.projectDocument()) {
+    const saved = this.savedDocument;
+    return !saved || current.markdown !== saved.markdown || current.css !== saved.css
+      || current.backgrounds.page !== saved.backgrounds.page || current.backgrounds.paper !== saved.backgrounds.paper;
+  }
+
+  storeDraft() {
+    const current = this.projectDocument();
+    try {
+      if (this.hasUnsavedChanges(current)) localStorage.setItem(this.draftKey, JSON.stringify(current));
+      else localStorage.removeItem(this.draftKey);
+    } catch {
+      try {
+        // Recover the editable text even when an embedded image exceeds the storage quota.
+        localStorage.setItem(this.draftKey, JSON.stringify({ ...current, backgrounds: {} }));
+      } catch {
+        // The saved project and the current document remain available.
+      }
+    }
+  }
+
+  parseProject(contents) {
+    const data = JSON.parse(contents);
+    if (data?.format !== 'markdown-page-builder' || (data.version !== undefined && data.version !== 1)
+      || typeof data.markdown !== 'string' || typeof data.css !== 'string') {
+      throw new Error('지원하는 페이지 빌더 프로젝트 파일이 아닙니다.');
+    }
+    const backgrounds = {};
+    for (const slot of ['page', 'paper']) {
+      const image = data.backgrounds?.[slot] ?? '';
+      if (typeof image !== 'string' || (image && !/^data:image\/(png|jpeg|webp|gif|avif);base64,[a-z0-9+/=]+$/i.test(image))) {
+        throw new Error('프로젝트의 배경 이미지 형식이 올바르지 않습니다.');
+      }
+      backgrounds[slot] = image;
+    }
+    return { ...data, backgrounds };
+  }
+
+  applyProjectDocument(data) {
+    this.history.restoring = true;
+    try {
+      this.mutator.value = data.markdown;
+      this.themeController.cssEditor.value = data.css;
+      this.themeController.applyCommonCss();
+      this.themeController.imageStore.hydrationDisabled = true;
+      Object.assign(this.themeController.imageStore.images, data.backgrounds);
+      this.themeController._refreshImageSheet();
+    } finally { this.history.restoring = false; }
+  }
+
+  async saveProject() {
+    if (this.savingProject) return;
+    this.savingProject = true;
+    const revision = this.projectRevision;
+    const documentSnapshot = this.projectDocument();
+    const contents = JSON.stringify(documentSnapshot, null, 2);
+    let handle = this.projectHandle;
+    try {
+      if (!handle && window.showSaveFilePicker) {
+        handle = await window.showSaveFilePicker({ suggestedName: 'report.page.json', types: [{ description: '페이지 빌더 프로젝트', accept: { 'application/json': ['.json'] } }] });
+      }
+      if (revision !== this.projectRevision) return;
+      if (handle) {
+        const writable = await handle.createWritable();
+        await writable.write(contents);
+        await writable.close();
+      } else {
+        DocumentExporter.download(contents, 'report.page.json', 'application/json;charset=utf-8');
+      }
+      if (revision === this.projectRevision) {
+        this.projectHandle = handle;
+        this.savedDocument = documentSnapshot;
+        this.storeDraft();
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError') alert(`저장하지 못했습니다: ${error.message}`);
+    } finally { this.savingProject = false; }
+  }
+
+  async openProject(file, handle = null) {
+    const request = ++this.openRequest;
+    try {
+      const contents = await file.text();
+      if (request !== this.openRequest) return;
+      const data = this.parseProject(contents);
+      const fragment = this.builder.buildFragmentHtml(data.markdown);
+      if (this.hasUnsavedChanges() && !confirm('저장하지 않은 변경 사항이 있습니다. 다른 프로젝트를 열까요?')) return;
+      this.applyProjectDocument(data);
+      this.projectHandle = handle;
+      this.projectRevision++;
+      this.savedDocument = this.projectDocument();
+      this.history = new DocumentHistory();
+      this.store.lastDeletion = null;
+      this.store.expandedBranches.clear();
+      this.render({ fragment });
+      this.setView('canvas');
+    } catch (error) {
+      if (request === this.openRequest) alert(`프로젝트를 열지 못했습니다: ${error.message}`);
+    }
+  }
+
+  printPdf() {
+    const printView = window.open('', '_blank');
+    if (!printView) { alert('PDF 창을 열지 못했습니다. 팝업 허용 설정을 확인해 주세요.'); return; }
+    printView.document.open();
+    printView.document.write(this.exporter.pdfDocument());
+    printView.document.close();
+    Promise.all([
+      printView.document.fonts?.ready || Promise.resolve(),
+      ...Array.from(printView.document.images, image => image.decode?.().catch(() => {}) || Promise.resolve())
+    ]).then(() => printView.print());
+  }
+
+  setView(name) {
+    const sourceView = name === 'markdown' || name === 'html';
+    const isCanvas = name === 'canvas';
+    const documentSidebar = document.getElementById('documentSidebar');
+    const elementSidebar = document.getElementById('elementSidebar');
+    const inspectorSidebar = document.getElementById('inspectorSidebar');
+
+    elementSidebar.hidden = !isCanvas;
+    inspectorSidebar.hidden = !isCanvas;
+    document.getElementById('themeSidebar').hidden = name !== 'css';
+    documentSidebar.hidden = !sourceView;
+
+    const layout = document.querySelector('.app-layout');
+    layout.classList.toggle('source-layout', sourceView);
+    layout.classList.toggle('has-inspector-hidden', !isCanvas && !sourceView);
+
+    const destination = sourceView ? documentSidebar : document.getElementById('canvasView');
+    if (this.pageScroll.parentElement !== destination) destination.append(this.pageScroll);
+    if (!isCanvas && this.store.selectedElement) this.clearSelection();
+    if (name === 'html') document.getElementById('htmlOutput').value = this.exporter.standaloneHtml();
+    for (const view of this.views) {
+      document.getElementById(view + 'View').hidden = view !== name;
+      document.getElementById(view + 'Tab').setAttribute('aria-selected', String(view === name));
+    }
+  }
+
+  _bindShellEvents() {
+    document.getElementById('helpButton').onclick = () => document.getElementById('blockHelp').showModal();
+    document.getElementById('download').onclick = () => DocumentExporter.download(this.exporter.standaloneHtml(), 'report.html');
+    document.getElementById('slideExport').onclick = () => DocumentExporter.download(this.exporter.slideDocument(), 'report-slides.html');
+    document.getElementById('pdfExport').onclick = () => this.printPdf();
+    document.getElementById('saveProject').onclick = () => this.saveProject();
+    document.getElementById('openProject').onclick = async () => {
+      if (window.showOpenFilePicker) {
+        try {
+          const [handle] = await window.showOpenFilePicker({ types: [{ description: '페이지 빌더 프로젝트', accept: { 'application/json': ['.json'] } }] });
+          await this.openProject(await handle.getFile(), handle);
+        } catch (error) { if (error.name !== 'AbortError') alert(`프로젝트를 열지 못했습니다: ${error.message}`); }
+      } else document.getElementById('projectFile').click();
+    };
+    document.getElementById('projectFile').onchange = event => {
+      const file = event.target.files[0];
+      if (file) this.openProject(file);
+      event.target.value = '';
+    };
+    document.addEventListener('keydown', event => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (key === 's') { event.preventDefault(); this.saveProject(); }
+      if (key === 'z' && !event.shiftKey && event.target !== this.inspector.chartDataInput) {
+        event.preventDefault();
+        this.restoreSnapshot(this.history.undo());
+      }
+    });
+
+    for (const view of this.views) {
+      document.getElementById(`${view}Tab`).onclick = () => this.setView(view);
+    }
+  }
+}
+
+new BuilderApp();
+</script>
+</body>
+</html>
